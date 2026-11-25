@@ -1,0 +1,47 @@
+{
+  "overall": {
+    "n_patients": 40336,
+    "n_sepsis_patients": 2932,
+    "patient_sepsis_pct": 7.269,
+    "n_rows": 1552210,
+    "n_sepsis_rows": 27916,
+    "hourly_sepsis_pct": 1.798,
+    "median_icu_hours": 39.0,
+    "iqr_icu_hours": [
+      24.0,
+      47.0
+    ],
+    "median_first_label_hour": 29.0,
+    "median_clinical_onset_hour": 35.0
+  },
+  "hospital_A": {
+    "n_patients": 20336,
+    "n_sepsis_patients": 1790,
+    "patient_sepsis_pct": 8.802,
+    "n_rows": 790215,
+    "n_sepsis_rows": 17136,
+    "hourly_sepsis_pct": 2.169,
+    "median_icu_hours": 40.0,
+    "iqr_icu_hours": [
+      26.0,
+      48.0
+    ],
+    "median_first_label_hour": 29.5,
+    "median_clinical_onset_hour": 35.5
+  },
+  "hospital_B": {
+    "n_patients": 20000,
+    "n_sepsis_patients": 1142,
+    "patient_sepsis_pct": 5.71,
+    "n_rows": 761995,
+    "n_sepsis_rows": 10780,
+    "hourly_sepsis_pct": 1.415,
+    "median_icu_hours": 38.0,
+    "iqr_icu_hours": [
+      23.0,
+      47.0
+    ],
+    "median_first_label_hour": 28.5,
+    "median_clinical_onset_hour": 34.5
+  }
+}

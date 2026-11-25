@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investigação Profunda sobre Sepse em UTI — Mineração de Dados e Predição Precoce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef3fa;
+      --border: #d8e2ef;
+      --text: #162233;
+      --prose: #2d3e53;
+      --muted: #55677d;
+      --primary: #145388;
+      --primary-dark: #0f2238;
+      --primary-light: #e8f1fa;
+      --accent: #c0392b;
+      --accent-soft: #fdecea;
+      --ok: #1b7f4b;
+      --ok-soft: #e6f5ed;
+      --warn: #a66300;
+      --warn-soft: #fff4e0;
+      --shadow: 0 4px 18px rgba(18, 38, 66, 0.06);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Lexend', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Faixa superior inspirada em tutoriais.html com paleta azul clínica */
+    .report-header {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 70%, #1d659c 100%);
+      color: #ffffff;
+      padding: 2rem 1.5rem 1.75rem;
+      box-shadow: 0 4px 16px rgba(15, 34, 56, 0.18);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .report-header h1 {
+      margin: 0 0 0.25rem;
+      font-size: 2.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+    .hero-subtitle {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #b9dcfa;
+      margin-bottom: 0.75rem;
+    }
+    .header-lead {
+      margin: 0 auto;
+      max-width: 820px;
+      color: #e4f0fb;
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+    .env-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.1rem;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      color: #f4f9ff;
+    }
+
+    /* Layout Wiki em 3 colunas centralizado (nav esquerda | leitura centro | sumário direita) */
+    .wiki-layout {
+      flex: 1;
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 3.5rem;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .wiki-layout > * { min-width: 0; }
+    .chapter-toc { display: none; }
+
+    @media (min-width: 1220px) {
+      .wiki-layout {
+        grid-template-columns: 280px minmax(0, 1fr) 230px;
+        gap: 1.75rem;
+      }
+      .chapter-toc {
+        display: block;
+        height: 100%;
+      }
+    }
+
+    /* Sidebar esquerda (sticky no fundo claro) */
+    .wiki-nav { height: 100%; }
+    .nav-sticky {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100vh - 3rem);
+      overflow-y: auto;
+      padding: 0 0.25rem;
+    }
+    .nav-sticky h3 {
+      margin: 0 0 0.55rem;
+      padding-bottom: 0.45rem;
+      font-size: 0.92rem;
+      color: var(--primary-dark);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-sticky ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .nav-sticky li { margin-bottom: 0.18rem; }
+    .nav-sticky li.nav-group {
+      margin: 1rem 0 0.3rem;
+      padding: 0 0.5rem;
+      font-size: 0.69rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nav-sticky li.nav-group:first-child { margin-top: 0.25rem; }
+    .nav-sticky a {
+      display: block;
+      color: var(--prose);
+      text-decoration: none;
+      padding: 0.42rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      line-height: 1.35;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-sticky a:hover {
+      background: #eaf0f8;
+      color: var(--primary);
+    }
+    .nav-sticky a.active {
+      color: var(--primary);
+      font-weight: 600;
+      background: var(--primary-light);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .mode-switch {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+    .mode-btn {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .mode-btn:hover { background: var(--primary-light); }
+
+    /* Sumário do capítulo (coluna direita) */
+    .toc-sticky {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100vh - 3rem);
+      overflow-y: auto;
+      padding: 0 0.25rem;
+    }
+    .toc-sticky h3 {
+      margin: 0 0 0.6rem;
+      padding: 0 0.5rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .toc-sticky ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--border);
+    }
+    .toc-sticky a {
+      display: block;
+      padding: 0.35rem 0.75rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      color: var(--prose);
+      text-decoration: none;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .toc-sticky a:hover { color: var(--primary); }
+    .toc-sticky a.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-left-color: var(--primary);
+    }
+
+    /* Coluna central de leitura */
+    .wiki-content {
+      box-sizing: border-box;
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      background: transparent;
+      padding: 1.5rem 2.5rem;
+    }
+
+    .wiki-section {
+      display: none;
+      padding-bottom: 0.75rem;
+    }
+    .wiki-section.active {
+      display: block;
+      animation: fadeInChapter 0.22s ease-out;
+    }
+    body.single-page .wiki-section {
+      display: block;
+      margin-bottom: 2.75rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+    body.single-page .wiki-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    @keyframes fadeInChapter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tipografia editorial estilo tutoriais.html */
+    .wiki-section h2 {
+      color: var(--primary-dark);
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin: 0 0 1.25rem;
+      line-height: 1.25;
+    }
+    .wiki-section h2::after {
+      content: '';
+      display: block;
+      width: 3rem;
+      height: 3px;
+      margin-top: 0.6rem;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+    .wiki-section h3 {
+      color: #1c314b;
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin: 1.75rem 0 0.6rem;
+    }
+    .wiki-section h4 {
+      color: var(--primary);
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 0.45rem;
+    }
+    .wiki-section p,
+    .wiki-section ul,
+    .wiki-section ol,
+    .wiki-section blockquote {
+      font-family: 'Source Serif 4', Georgia, serif;
+      color: var(--prose);
+    }
+    .wiki-section p {
+      line-height: 1.78;
+      font-size: 1.08rem;
+      margin: 0 0 1.1rem;
+    }
+    .wiki-section ul,
+    .wiki-section ol {
+      font-size: 1.06rem;
+      line-height: 1.72;
+      margin: 0 0 1.1rem;
+      padding-left: 1.5rem;
+    }
+    .wiki-section li { margin-bottom: 0.4rem; }
+
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 0.06rem 0.36rem;
+      border-radius: 4px;
+      font-size: 0.84em;
+      overflow-wrap: anywhere;
+    }
+
+    a.ext-link {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    a.ext-link:hover {
+      color: var(--primary-dark);
+      text-decoration-thickness: 2px;
+    }
+    a.ext-link::after {
+      content: " ↗";
+      font-size: 0.78em;
+      opacity: 0.75;
+    }
+
+    /* Cards & Callouts */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.85rem;
+      margin: 1.25rem 0 1.5rem;
+    }
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1rem;
+    }
+    .kpi .label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi .val {
+      font-size: 1.48rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 0.25rem 0 0.15rem;
+    }
+    .kpi .note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .callout {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.02rem;
+      line-height: 1.72;
+      padding: 1rem 1.2rem;
+      border-radius: 10px;
+      margin: 1.25rem 0;
+      border: 1px solid #c5daf0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-light);
+      color: #1a3047;
+    }
+    .callout.warn {
+      border-color: #f0d39a;
+      border-left-color: var(--warn);
+      background: var(--warn-soft);
+      color: #4a3106;
+    }
+    .callout.crit {
+      border-color: #f3c1bc;
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+      color: #5b1913;
+    }
+    .callout.ok {
+      border-color: #b7e2cb;
+      border-left-color: var(--ok);
+      background: var(--ok-soft);
+      color: #13462a;
+    }
+
+    .card-mini {
+      background: #f8fbff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.3rem;
+      margin: 1rem 0;
+    }
+    .formula-box {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1.1rem;
+      margin: 0.85rem 0;
+      overflow-x: auto;
+    }
+
+    /* Diagramas SVG em largura total */
+    .diagram-card {
+      background: #fbfdff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 1.25rem 0;
+    }
+    .diagram-card .diagram-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--primary-dark);
+      margin-bottom: 0.65rem;
+    }
+    .diagram-card svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .diagram-caption {
+      margin-top: 0.55rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Vídeos Manim sempre em largura 100% da coluna de texto */
+    .video-card {
+      width: 100%;
+      margin: 1.4rem 0;
+      background: #0e1928;
+      border: 1px solid #243b57;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+    .video-card video {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0b1623;
+    }
+    .video-card .video-meta {
+      padding: 0.8rem 1.15rem;
+      color: #e4eef9;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .video-card .video-meta strong {
+      display: block;
+      color: #8cc9ff;
+      font-size: 0.92rem;
+      margin-bottom: 0.15rem;
+    }
+
+    /* Tabelas editoriais */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .tutorial-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      color: var(--prose);
+    }
+    .tutorial-table th,
+    .tutorial-table td {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .tutorial-table th {
+      background: #f8fafd;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tutorial-table tr:hover td { background: #f8fbff; }
+    .tutorial-table td.num, .tutorial-table th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .tutorial-table tr.highlight td {
+      background: var(--primary-light);
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    /* Abas internas */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin: 1rem 0 0.75rem;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Figuras em largura cheia */
+    figure {
+      margin: 1.35rem 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      background: #fcfdff;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      cursor: zoom-in;
+    }
+    figcaption {
+      margin-top: 0.55rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Paginação entre capítulos estilo tutoriais.html */
+    .chapter-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    body.single-page .chapter-pagination { display: none; }
+    .chapter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.85rem;
+      text-decoration: none;
+      color: var(--primary-dark);
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .chapter-btn:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .chapter-btn.next { margin-left: auto; text-align: right; }
+    .chapter-btn-label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .chapter-btn-title {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    /* Toggle mobile da navegação */
+    .nav-toggle { display: none; }
+    @media (max-width: 900px) {
+      .wiki-layout {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+      }
+      .nav-sticky {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .nav-sticky h3 { display: none; }
+      .nav-toggle {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+        width: 100%;
+        padding: 0.75rem 2.5rem 0.75rem 1rem;
+        border: none;
+        background: none;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        position: relative;
+      }
+      .nav-toggle::after {
+        content: '';
+        position: absolute;
+        right: 1.1rem;
+        top: 50%;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-right: 2px solid var(--primary);
+        border-bottom: 2px solid var(--primary);
+        transform: translateY(-70%) rotate(45deg);
+      }
+      .nav-sticky.open .nav-toggle::after { transform: translateY(-30%) rotate(-135deg); }
+      .nav-toggle-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .nav-toggle-current {
+        font-weight: 600;
+        color: var(--primary);
+        font-size: 0.92rem;
+      }
+      .nav-sticky ul, .mode-switch { display: none; padding: 0 0.6rem 0.6rem; }
+      .nav-sticky.open ul, .nav-sticky.open .mode-switch { display: block; }
+      .wiki-content { padding: 1.4rem 1.15rem; }
+    }
+
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 30, 0.9);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 86vh;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    #lightbox-caption {
+      color: #e6eef8;
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="report-header">
+    <div class="header-inner">
+      <h1>Investigação Profunda sobre Sepse em UTI</h1>
+      <div class="hero-subtitle">Mineração de Dados e Predição Precoce</div>
+      <p class="header-lead">
+        Estudo descritivo e preditivo completo sobre <strong>40.336 internações</strong> e
+        <strong>1.552.210 registros horários</strong> do <em>PhysioNet / Computing in Cardiology Challenge 2019</em>,
+        comparando regras clínicas tradicionais, modelos clássicos, <em>gradient boosting</em> e redes profundas causais.
+      </p>
+      <div class="env-strip">
+        <span class="pill">Google Colab &bull; Tesla T4 GPU</span>
+        <span class="pill">Python 3.13.16 &bull; PyTorch 2.14.1+cu130</span>
+        <span class="pill">Critério Clínico Sepsis-3 (-6h)</span>
+        <span class="pill">40.336 Pacientes (Sets A &amp; B)</span>
+        <span class="pill">171 Features Causais</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wiki-layout">
+    <!-- Barra lateral esquerda -->
+    <aside class="wiki-nav">
+      <div class="nav-sticky" id="nav-sticky">
+        <h3>Capítulos</h3>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="chapter-list">
+          <span class="nav-toggle-label">Capítulo atual</span>
+          <span class="nav-toggle-current" id="nav-current-label">1. Sumário Executivo</span>
+        </button>
+        <ul id="chapter-list">
+          <li class="nav-group">Panorama</li>
+          <li><a href="#resumo" class="active">1. Sumário Executivo</a></li>
+          <li><a href="#datasets">2. Datasets &amp; Base Escolhida</a></li>
+          <li class="nav-group">Dados &amp; Métodos</li>
+          <li><a href="#metodologia">3. Separação &amp; Causalidade</a></li>
+          <li><a href="#tecnicas">4. Técnicas &amp; Métricas (Vídeos)</a></li>
+          <li><a href="#eda">5. EDA &amp; Missingness</a></li>
+          <li class="nav-group">Resultados</li>
+          <li><a href="#descritiva">6. Mineração Descritiva</a></li>
+          <li><a href="#preditiva">7. Modelos Preditivos (A e B)</a></li>
+          <li><a href="#interhospitalar">8. Generalização A &rarr; B</a></li>
+          <li><a href="#xai">9. Explicabilidade (SHAP &amp; CART)</a></li>
+          <li class="nav-group">Síntese</li>
+          <li><a href="#limitacoes">10. Limitações &amp; Próximos Passos</a></li>
+        </ul>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn" id="toggle-mode-btn">Ver tudo em página única</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Coluna central de leitura -->
+    <main class="wiki-content" id="wiki-content">
+      <!-- CAPÍTULO 1 -->
+      <section id="resumo" class="wiki-section active">
+        <h2>1. Sumário Executivo e Principais Achados</h2>
+        <p>
+          Esta investigação avaliou padrões fisiológicos que precedem a sepse em Unidade de Terapia Intensiva (UTI) e comparou o desempenho de <strong>técnicas de mineração de dados descritivas e preditivas</strong> sobre a coorte completa do desafio aberto <em>PhysioNet / CinC Challenge 2019</em>.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">Coorte Total Analisada</div>
+            <div class="val">40.336</div>
+            <div class="note">20.336 Hosp. A + 20.000 Hosp. B (1.552.210h)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Prevalência de Sepse</div>
+            <div class="val">7,269%</div>
+            <div class="note">2.932 pacientes &bull; 1,798% das horas (27.916)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Melhor Utility (Hora)</div>
+            <div class="val">0,4141</div>
+            <div class="note">CatBoost (AUPRC 0,1190 &bull; AUROC 0,8390)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Melhor por Paciente (12h)</div>
+            <div class="val">0,4271</div>
+            <div class="note">XGBoost AUPRC (AUROC 0,8230 &bull; F1 0,4085)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Melhor AUROC Externo</div>
+            <div class="val">0,7801</div>
+            <div class="note">Causal_GRU A&rarr;B (Utility 0,2649 &bull; AUPRC 0,0834)</div>
+          </div>
+        </div>
+
+        <h3>Principais Conclusões</h3>
+        <ul>
+          <li><strong>Forte Desbalanceamento e Assimetria Institucional:</strong> Apenas <strong>7,269% dos pacientes</strong> (2.932/40.336) e <strong>1,798% das horas</strong> são positivos pelo critério Sepsis-3, com prevalência distinta entre o Hospital A (<strong>8,802%</strong>) e o Hospital B (<strong>5,710%</strong>).</li>
+          <li><strong>Predição Precoce Hora a Hora (Visão A):</strong> O <code>CatBoost</code> obteve a maior métrica clínica oficial (<strong>Utility Score = 0,4141</strong>, <code>AUPRC = 0,1190</code>, <code>AUROC = 0,8390</code>, <strong>87,05%</strong> de detecção), seguido por <code>XGBoost</code> (<code>0,4030</code>) e <code>Causal_GRU (PyTorch)</code> (<code>0,3769</code>, maior <code>F1 = 0,1341</code>).</li>
+          <li><strong>Ganho sobre Protocolos Clássicos:</strong> Todos os modelos de aprendizado de máquina superaram amplamente os escores tradicionais de beira-leito: <code>SIRS_Score</code> alcançou <code>Utility = 0,0909</code> e <code>qSOFA_Proxy</code> apenas <code>0,0141</code>.</li>
+          <li><strong>Generalização Inter-Hospitalar (Hospital A &rarr; Hospital B):</strong> O <em>domain shift</em> reduziu a Utility Score de todos os modelos, porém a <code>Causal_GRU</code> preservou a maior discriminação externa (<code>AUROC = 0,7801</code>, <code>AUPRC = 0,0834</code>) enquanto o <code>CatBoost</code> manteve a maior utilidade (<code>0,2751</code>).</li>
+        </ul>
+      </section>
+
+      <!-- CAPÍTULO 2 -->
+      <section id="datasets" class="wiki-section">
+        <h2>2. Levantamento de Datasets e Base Escolhida</h2>
+        <p>
+          Na primeira etapa foram mapeados <strong>10 conjuntos de dados clínicos</strong> de terapia intensiva e sepse, classificados por regime de acesso (aberto vs. credenciado). Clique diretamente no nome de cada dataset para acessar sua fonte oficial em uma nova aba:
+        </p>
+
+        <div class="table-wrap">
+          <table class="tutorial-table">
+            <thead>
+              <tr>
+                <th>Dataset (Link Oficial)</th>
+                <th>Repositório</th>
+                <th>Acesso</th>
+                <th>Escala</th>
+                <th>Papel na Investigação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight">
+                <td><a class="ext-link" href="https://physionet.org/content/challenge-2019/1.0.0/" target="_blank" rel="noopener noreferrer">PhysioNet / CinC Challenge 2019 (v1.0.0)</a></td>
+                <td>PhysioNet / AWS S3 (<code>physionet-open</code>)</td>
+                <td>Aberto imediato</td>
+                <td>40.336 pac. / 1.552.210h</td>
+                <td><strong>Principal:</strong> séries horárias reais, Sepsis-3 (-6h) e 2 hospitais</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://archive.ics.uci.edu/dataset/827/sepsis+survival+minimal+clinical+records" target="_blank" rel="noopener noreferrer">Sepsis Survival Minimal Clinical Records</a></td>
+                <td>UCI ML Repository (<code>id=827</code>)</td>
+                <td>Aberto imediato</td>
+                <td>110.204 internações</td>
+                <td>Apenas 3 atributos; desfecho é mortalidade, não entrada em sepse</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/mimic-iv-demo/2.2/" target="_blank" rel="noopener noreferrer">MIMIC-IV Clinical Database Demo (v2.2)</a></td>
+                <td>PhysioNet</td>
+                <td>Aberto imediato</td>
+                <td>100 pacientes</td>
+                <td>Amostra para prototipagem técnica; insuficiente para ML</td>
+              </tr>
+              <tr>
+                <td>
+                  Cohorts comunitários:
+                  <a class="ext-link" href="https://www.kaggle.com/datasets?search=sepsis" target="_blank" rel="noopener noreferrer">Kaggle</a>,
+                  <a class="ext-link" href="https://zenodo.org/search?q=sepsis+ICU" target="_blank" rel="noopener noreferrer">Zenodo</a>,
+                  <a class="ext-link" href="https://figshare.com/search?q=sepsis+emergency+department" target="_blank" rel="noopener noreferrer">Figshare</a>
+                </td>
+                <td>Repositórios abertos</td>
+                <td>Aberto</td>
+                <td>Centenas a milhares</td>
+                <td>Heterogêneos; diversos uploads no Kaggle são sintéticos</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/mimiciv/" target="_blank" rel="noopener noreferrer">MIMIC-IV</a> &amp; <a class="ext-link" href="https://physionet.org/content/mimic-iv-ed/" target="_blank" rel="noopener noreferrer">MIMIC-IV-ED</a></td>
+                <td>PhysioNet (MIT / BIDMC)</td>
+                <td>Credenciado (CITI + DUA)</td>
+                <td>70.000+ internações</td>
+                <td>Referência acadêmica completa; requer aprovação ética</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/eicu-crd/" target="_blank" rel="noopener noreferrer">eICU-CRD</a></td>
+                <td>PhysioNet (Philips / MIT)</td>
+                <td>Credenciado (CITI + DUA)</td>
+                <td>200.000+ internações</td>
+                <td>Base multicêntrica dos EUA para validação externa futura</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/hirid/" target="_blank" rel="noopener noreferrer">HiRID</a></td>
+                <td>PhysioNet / ETH (Suíça)</td>
+                <td>Credenciado (Protocolo + DUA)</td>
+                <td>33.000+ internações</td>
+                <td>Altíssima resolução (2 min); requer aprovação institucional</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://amsterdammedicaldatascience.nl/#amsterdamumcdb" target="_blank" rel="noopener noreferrer">AmsterdamUMCdb</a></td>
+                <td>Amsterdam UMC (Holanda)</td>
+                <td>Credenciado (Proposta + DUA)</td>
+                <td>23.000+ internações</td>
+                <td>Base europeia de alta resolução; requer trâmite ético</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/sicdb/" target="_blank" rel="noopener noreferrer">SICdb</a></td>
+                <td>PhysioNet (Salzburg)</td>
+                <td>Credenciado (CITI + DUA)</td>
+                <td>27.000+ internações</td>
+                <td>Sinais minuto a minuto e terapias; requer credenciamento</td>
+              </tr>
+              <tr>
+                <td><a class="ext-link" href="https://physionet.org/content/pic/" target="_blank" rel="noopener noreferrer">PIC (Paediatric Intensive Care)</a></td>
+                <td>PhysioNet (Zhejiang)</td>
+                <td>Credenciado / Termos</td>
+                <td>UTI Pediátrica</td>
+                <td>População pediátrica/neonatal; fora do escopo adulto</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Estrutura do Dataset Escolhido (PhysioNet 2019)</h3>
+        <div class="callout">
+          <strong>Critério Sepsis-3 e Alvo Deslocado (\(-6\text{h}\)):</strong> O critério internacional <strong>Sepsis-3</strong> combina suspeita clínica de infecção com elevação aguda \(\ge 2\) pontos no escore SOFA. No conjunto oficial, a coluna <code>SepsisLabel = 1</code> é ativada <strong>6 horas antes</strong> do início clínico reconhecido (\(t_{\text{sepsis}} - 6\text{h}\)) e permanece 1 até o fim da estadia na UTI.
+          <br /><br />
+          <strong>40 Variáveis Originais:</strong> <strong>8 sinais vitais</strong> (<code>HR</code>, <code>O2Sat</code>, <code>Temp</code>, <code>SBP</code>, <code>MAP</code>, <code>DBP</code>, <code>Resp</code>, <code>EtCO2</code>), <strong>26 exames laboratoriais</strong> (<code>Lactate</code>, <code>WBC</code>, <code>Creatinine</code>, <code>Platelets</code>, <code>Bilirubin_total</code>, <code>BUN</code>, <code>pH</code>, <code>FiO2</code>, etc.) e <strong>6 atributos demográficos/UTI</strong> (<code>Age</code>, <code>Gender</code>, <code>Unit1</code>, <code>Unit2</code>, <code>HospAdmTime</code>, <code>ICULOS</code>).
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 3 -->
+      <section id="metodologia" class="wiki-section">
+        <h2>3. Separação dos Dados, Causalidade e Blindagem Anti-Vazamento</h2>
+        <p>
+          Em dados longitudinais de UTI, dois erros invalidam rapidamente qualquer estudo: (1) permitir que horas do <em>mesmo paciente</em> apareçam tanto no treino quanto no teste; e (2) usar observações do futuro (como interpolação bidirecional ou normalização global) para prever o presente. Os três diagramas abaixo detalham nossa blindagem completa.
+        </p>
+
+        <h3>3.1 Divisão por Paciente (Interna A+B e Externa A &rarr; B)</h3>
+        <div class="diagram-card">
+          <div class="diagram-title">Diagrama 3A — Particionamento Estrito por <code>Patient_ID</code> (Zero Sobreposição)</div>
+          <svg viewBox="0 0 980 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de separação dos dados por paciente">
+            <rect x="8" y="8" width="964" height="219" rx="10" fill="#f7faff" stroke="#d5e1ef"/>
+            <rect x="315" y="20" width="350" height="44" rx="8" fill="#145388"/>
+            <text x="490" y="39" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Coorte Completa: 40.336 Pacientes (1.552.210 horas)</text>
+            <text x="490" y="56" text-anchor="middle" fill="#cfe5fa" font-size="11">Hospital A (20.336) + Hospital B (20.000) • Assert de conjuntos disjuntos</text>
+            <path d="M 390 64 L 245 92" stroke="#145388" stroke-width="2" fill="none"/>
+            <path d="M 590 64 L 735 92" stroke="#7d3c98" stroke-width="2" fill="none"/>
+            <rect x="24" y="92" width="445" height="122" rx="8" fill="#ffffff" stroke="#b9d0e8"/>
+            <text x="246" y="112" text-anchor="middle" fill="#145388" font-size="13" font-weight="700">Protocolo Interno A+B (StratifiedShuffleSplit)</text>
+            <text x="246" y="128" text-anchor="middle" fill="#526277" font-size="11">Estratificado por Hospital × ever_sepsis (semente = 42)</text>
+            <rect x="38" y="142" width="210" height="56" rx="6" fill="#e6f5ed" stroke="#1b7f4b"/>
+            <text x="143" y="164" text-anchor="middle" fill="#145a38" font-size="12" font-weight="700">75% Treino</text>
+            <text x="143" y="182" text-anchor="middle" fill="#2c6b49" font-size="10.5">Ajuste de modelos, Imputer &amp; Scaler</text>
+            <rect x="256" y="142" width="94" height="56" rx="6" fill="#fff4e0" stroke="#c88312"/>
+            <text x="303" y="164" text-anchor="middle" fill="#8f5400" font-size="12" font-weight="700">10% Val</text>
+            <text x="303" y="182" text-anchor="middle" fill="#8f5400" font-size="10">Limiar &amp; Early Stop</text>
+            <rect x="358" y="142" width="98" height="56" rx="6" fill="#fdecea" stroke="#c0392b"/>
+            <text x="407" y="164" text-anchor="middle" fill="#922b21" font-size="12" font-weight="700">15% Teste</text>
+            <text x="407" y="182" text-anchor="middle" fill="#922b21" font-size="10">Avaliação cega final</text>
+
+            <rect x="511" y="92" width="445" height="122" rx="8" fill="#ffffff" stroke="#d4bfe3"/>
+            <text x="733" y="112" text-anchor="middle" fill="#6c3483" font-size="13" font-weight="700">Protocolo Externo Inter-Hospitalar (Domain Shift)</text>
+            <text x="733" y="128" text-anchor="middle" fill="#526277" font-size="11">Mede generalização real entre instituições distintas</text>
+            <rect x="526" y="142" width="165" height="56" rx="6" fill="#e6f5ed" stroke="#1b7f4b"/>
+            <text x="608" y="164" text-anchor="middle" fill="#145a38" font-size="12" font-weight="700">85% Hosp. A</text>
+            <text x="608" y="182" text-anchor="middle" fill="#2c6b49" font-size="10.5">Treino exclusivo</text>
+            <rect x="699" y="142" width="90" height="56" rx="6" fill="#fff4e0" stroke="#c88312"/>
+            <text x="744" y="164" text-anchor="middle" fill="#8f5400" font-size="12" font-weight="700">15% Hosp. A</text>
+            <text x="744" y="182" text-anchor="middle" fill="#8f5400" font-size="10">Limiar A</text>
+            <rect x="797" y="142" width="146" height="56" rx="6" fill="#f3e9fb" stroke="#7d3c98"/>
+            <text x="870" y="164" text-anchor="middle" fill="#5b2c6f" font-size="12" font-weight="700">100% Hosp. B</text>
+            <text x="870" y="182" text-anchor="middle" fill="#5b2c6f" font-size="10">Teste zero-shot (20k)</text>
+          </svg>
+        </div>
+
+        <h3>3.2 Linha do Tempo Causal (\(t' \le t\))</h3>
+        <div class="diagram-card">
+          <div class="diagram-title">Diagrama 3B — Engenharia Estritamente Causal e Alvo Deslocado (\(-6\text{h}\))</div>
+          <svg viewBox="0 0 980 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linha do tempo causal na UTI">
+            <rect x="8" y="8" width="964" height="204" rx="10" fill="#f7faff" stroke="#d5e1ef"/>
+            <rect x="26" y="24" width="600" height="172" rx="8" fill="#ebf7f0" stroke="#1b7f4b" stroke-width="1.5"/>
+            <text x="326" y="45" text-anchor="middle" fill="#145a38" font-size="13" font-weight="700">ZONA PERMITIDA PARA PREVISÃO NA HORA t (Passado e Presente: t' ≤ t)</text>
+            <rect x="640" y="24" width="314" height="172" rx="8" fill="#fdf0ef" stroke="#c0392b" stroke-dasharray="6,4" stroke-width="1.5"/>
+            <text x="797" y="45" text-anchor="middle" fill="#922b21" font-size="13" font-weight="700">FUTURO BLOQUEADO (t' &gt; t)</text>
+            <text x="797" y="65" text-anchor="middle" fill="#922b21" font-size="11">Proibido: bfill, janelas centradas,</text>
+            <text x="797" y="81" text-anchor="middle" fill="#922b21" font-size="11">normalização global antes do split</text>
+            <line x1="633" y1="20" x2="633" y2="200" stroke="#111e2e" stroke-width="3"/>
+            <line x1="50" y1="126" x2="925" y2="126" stroke="#334e68" stroke-width="2.5"/>
+            <polygon points="925,121 937,126 925,131" fill="#334e68"/>
+            <rect x="95" y="68" width="510" height="36" rx="6" fill="#d4efdf" stroke="#1b7f4b"/>
+            <text x="350" y="90" text-anchor="middle" fill="#145a38" font-size="11.5" font-weight="600">ffill causal + Contagens cumulativas (obs_count_*) + Recência (tsl_*)</text>
+            <rect x="330" y="142" width="275" height="38" rx="6" fill="#d6eaf8" stroke="#145388"/>
+            <text x="467" y="160" text-anchor="middle" fill="#0e3b61" font-size="11" font-weight="700">Janelas à esquerda (6h / 12h) &amp; Deltas (1h / 6h)</text>
+            <text x="467" y="174" text-anchor="middle" fill="#0e3b61" font-size="10">ShockIndex • SIRS • qSOFA_Proxy (sem GCS) • SOFA_Partial</text>
+            <circle cx="605" cy="126" r="7" fill="#145388"/>
+            <text x="605" y="114" text-anchor="middle" fill="#145388" font-size="11" font-weight="700">t atual</text>
+            <circle cx="715" cy="126" r="7" fill="#e67e22"/>
+            <text x="715" y="114" text-anchor="middle" fill="#9c5100" font-size="11" font-weight="700">SepsisLabel=1 (-6h)</text>
+            <circle cx="845" cy="126" r="7" fill="#c0392b"/>
+            <text x="845" y="114" text-anchor="middle" fill="#922b21" font-size="11" font-weight="700">t_sepsis (0h)</text>
+            <text x="797" y="176" text-anchor="middle" fill="#78281f" font-size="10.5">Total gerado: 171 features (40 raw_* + 131 causais)</text>
+          </svg>
+          <div class="diagram-caption">
+            Na hora \(t\), cada registro utiliza apenas medições disponíveis até \(t\). As 40 colunas brutas (<code>raw_*</code>) preservam valores ausentes nativos para os modelos baseados em árvores (GBDTs), enquanto as 131 causais atendem a todos os algoritmos.
+          </div>
+        </div>
+
+        <h3>3.3 Janela Pareada de 12h e Isolamento de Escopo</h3>
+        <div class="diagram-card">
+          <div class="diagram-title">Diagrama 3C — Visão por Paciente (<code>df_patient</code>) e Separação Preditiva vs. Descritiva</div>
+          <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visão por paciente e isolamento de escopo">
+            <rect x="8" y="8" width="964" height="169" rx="10" fill="#f7faff" stroke="#d5e1ef"/>
+            <rect x="24" y="24" width="458" height="137" rx="8" fill="#ffffff" stroke="#b9d0e8"/>
+            <text x="253" y="45" text-anchor="middle" fill="#145388" font-size="12.5" font-weight="700">Visão B — Janela Pré-Sepse de 12h (95 Features)</text>
+            <text x="38" y="68" fill="#2c3e50" font-size="11">• <tspan font-weight="700">Sépticos:</tspan> janela [first_label_hour − 12h, first_label_hour]</text>
+            <text x="38" y="88" fill="#2c3e50" font-size="11">• <tspan font-weight="700">Não-sépticos:</tspan> corte sorteado da distribuição global</text>
+            <text x="48" y="103" fill="#526277" font-size="10.5">de first_label_hour (limitado à permanência real do paciente)</text>
+            <text x="38" y="124" fill="#922b21" font-size="11" font-weight="700">• Cutoff_ICULOS excluída de PATIENT_FEATURE_COLS</text>
+            <text x="38" y="144" fill="#145a38" font-size="11">• Limiares calibrados na validação por F1-Score (0,05..0,90)</text>
+
+            <rect x="502" y="24" width="454" height="137" rx="8" fill="#ffffff" stroke="#b9d0e8"/>
+            <text x="729" y="45" text-anchor="middle" fill="#145388" font-size="12.5" font-weight="700">Separação Rigorosa de Escopo</text>
+            <rect x="518" y="58" width="422" height="42" rx="6" fill="#e6f5ed" stroke="#1b7f4b"/>
+            <text x="530" y="76" fill="#145a38" font-size="11" font-weight="700">Modelagem Preditiva &amp; Anomalia (Zero Leakage):</text>
+            <text x="530" y="92" fill="#1e5638" font-size="10.5">SimpleImputer, StandardScaler, IsolationForest, stats PyTorch, limiares → só Treino/Val</text>
+            <rect x="518" y="108" width="422" height="42" rx="6" fill="#fff4e0" stroke="#c88312"/>
+            <text x="530" y="126" fill="#8f5400" font-size="11" font-weight="700">Mineração Descritiva (Apenas Visualização/Fenotipagem):</text>
+            <text x="530" y="142" fill="#7c4a03" font-size="10.5">PCA, UMAP, K-Means/GMM (2.932 sépticos), FP-Growth → NÃO alimentam classificadores</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 4 -->
+      <section id="tecnicas" class="wiki-section">
+        <h2>4. Técnicas de Mineração de Dados e Métricas de Validação</h2>
+        <p>
+          Nesta seção explicamos o funcionamento conceitual e matemático de cada técnica empregada, combinando diagramas, equações em <strong>KaTeX</strong> e <strong>vídeos didáticos animados (Manim)</strong> em largura total para leitura confortável.
+        </p>
+
+        <h3>4.1 Arquitetura Metodológica em 4 Pilares</h3>
+        <div class="diagram-card">
+          <div class="diagram-title">Diagrama 4.1 — Mapa Geral das Técnicas Utilizadas</div>
+          <svg viewBox="0 0 980 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Taxonomia das técnicas de mineração">
+            <rect x="8" y="8" width="964" height="159" rx="10" fill="#f7faff" stroke="#d5e1ef"/>
+            <rect x="22" y="24" width="222" height="126" rx="8" fill="#eef6ff" stroke="#2874a6"/>
+            <text x="133" y="46" text-anchor="middle" fill="#145388" font-size="12" font-weight="700">1. Descritiva (Pilar 2)</text>
+            <text x="34" y="68" fill="#24374d" font-size="11">• PCA &amp; UMAP (2D)</text>
+            <text x="34" y="86" fill="#24374d" font-size="11">• K-Means &amp; GMM (fenótipos)</text>
+            <text x="34" y="104" fill="#24374d" font-size="11">• FP-Growth (regras clínicas)</text>
+            <text x="34" y="122" fill="#24374d" font-size="11">• Isolation Forest (anomalias)</text>
+
+            <rect x="258" y="24" width="222" height="126" rx="8" fill="#e9f7ef" stroke="#1b7f4b"/>
+            <text x="369" y="46" text-anchor="middle" fill="#145a38" font-size="12" font-weight="700">2. Clínicos &amp; Clássicos</text>
+            <text x="270" y="68" fill="#24374d" font-size="11">• qSOFA_Proxy (0–2, sem GCS)</text>
+            <text x="270" y="86" fill="#24374d" font-size="11">• SIRS_Score (0–4)</text>
+            <text x="270" y="104" fill="#24374d" font-size="11">• Logistic Regression (L2)</text>
+            <text x="270" y="122" fill="#24374d" font-size="11">• CART &amp; Random Forest</text>
+
+            <rect x="494" y="24" width="222" height="126" rx="8" fill="#fef5e7" stroke="#d35400"/>
+            <text x="605" y="46" text-anchor="middle" fill="#9c4200" font-size="12" font-weight="700">3. GBDTs &amp; MLP Tabular</text>
+            <text x="506" y="68" fill="#24374d" font-size="11">• CatBoost (Balanced, GPU)</text>
+            <text x="506" y="86" fill="#24374d" font-size="11">• XGBoost (hist, AUCPR)</text>
+            <text x="506" y="104" fill="#24374d" font-size="11">• LightGBM (logloss, ausentes)</text>
+            <text x="506" y="122" fill="#24374d" font-size="11">• Tabular_MLP (PyTorch)</text>
+
+            <rect x="730" y="24" width="226" height="126" rx="8" fill="#f5eef8" stroke="#7d3c98"/>
+            <text x="843" y="46" text-anchor="middle" fill="#5b2c6f" font-size="12" font-weight="700">4. Deep Learning &amp; XAI</text>
+            <text x="742" y="68" fill="#24374d" font-size="11">• Causal_GRU (recorrente)</text>
+            <text x="742" y="86" fill="#24374d" font-size="11">• Causal_TCN (dilatada)</text>
+            <text x="742" y="104" fill="#24374d" font-size="11">• Focal Loss mascarada</text>
+            <text x="742" y="122" fill="#24374d" font-size="11">• SHAP &amp; Trajetórias de Risco</text>
+          </svg>
+        </div>
+
+        <h3>4.2 Mineração Descritiva (Descoberta Não Supervisionada)</h3>
+        <div class="card-mini">
+          <h4>Redução de Dimensionalidade, Fenotipagem, Regras e Anomalias</h4>
+          <ul>
+            <li><strong>PCA (Análise de Componentes Principais) &amp; UMAP:</strong> O PCA projeta os 95 atributos por paciente nas direções lineares de maior variância; o UMAP preserva vizinhanças locais não lineares em 2D para visualizar separabilidade clínica e diferenças entre os Hospitais A e B.</li>
+            <li><strong>K-Means &amp; GMM (Fenotipagem Clínica):</strong> Aplicados aos <strong>2.932 pacientes sépticos</strong>. O K-Means busca \(k\) centróides minimizando variância intra-cluster (escolhido por <em>Silhouette Score</em> \(s(i)\)), enquanto o GMM ajusta misturas gaussianas diagonais selecionadas pelo critério <em>BIC</em>:</li>
+          </ul>
+          <div class="formula-box">
+            $$s(i) = \frac{b(i) - a(i)}{\max(a(i),\, b(i))} \qquad \text{BIC} = -2\ln(\hat{L}) + p\ln(N)$$
+          </div>
+          <ul>
+            <li><strong>FP-Growth (<code>mlxtend</code>):</strong> Discretiza variáveis clínicas em limiares médicos (ex.: <code>HR &gt; 100</code>, <code>MAP &lt; 65</code>, <code>Resp &ge; 22</code>, <code>Lactate &gt; 2,0</code>, <code>ShockIndex &gt; 0,9</code>) e descobre combinações frequentes \(A \Rightarrow \text{SEPSIS\_ONSET}\) ordenadas por <em>Support</em>, <em>Confidence</em> e <em>Lift</em>.</li>
+            <li><strong>Isolation Forest:</strong> Treinado exclusivamente com <strong>não-sépticos do treino</strong>; isola observações atípicas em menos partições aleatórias, avaliando se o estado pré-séptico aparece como anomalia estatística sem usar rótulos.</li>
+          </ul>
+          <div class="formula-box">
+            $$\text{Support}(A \Rightarrow B) = P(A \cap B) \qquad \text{Confidence}(A \Rightarrow B) = \frac{P(A \cap B)}{P(A)} \qquad \text{Lift}(A \Rightarrow B) = \frac{P(A \cap B)}{P(A)\,P(B)}$$
+          </div>
+        </div>
+
+        <h3>4.3 Baselines Clínicos, Clássicos e Gradient Boosting (GBDTs)</h3>
+        <p>
+          Enquanto o <strong>Random Forest</strong> treina árvores profundas em paralelo (<em>bagging</em>), algoritmos de <strong>Gradient Boosting</strong> (<code>CatBoost</code>, <code>XGBoost</code>, <code>LightGBM</code>) adicionam árvores em sequência para corrigir erros residuais das anteriores e tratam <strong>valores ausentes</strong> nativamente — decidindo qual ramo seguir quando um exame como Lactato ainda não foi colhido.
+        </p>
+
+        <div class="video-card">
+          <video controls preload="metadata" playsinline>
+            <source src="assets/videos/gradientboostingtrees.mp4" type="video/mp4" />
+          </video>
+          <div class="video-meta">
+            <strong>Vídeo 1 — Random Forest vs. Gradient Boosting (Manim)</strong>
+            Comparação visual entre árvores paralelas (<em>bagging</em>), correção sequencial de resíduos e roteamento nativo de exames não colhidos (valores ausentes).
+          </div>
+        </div>
+
+        <div class="card-mini">
+          <h4>Hiperparâmetros Exatos Utilizados</h4>
+          <ul>
+            <li><strong><code>qSOFA_Proxy</code> &amp; <code>SIRS_Score</code>:</strong> Réguas médicas tradicionais (qSOFA 0–2 sem Escala de Glasgow; SIRS 0–4).</li>
+            <li><strong><code>LogisticRegression</code>:</strong> Penalidade L2 (<code>C=0,5</code>), <code>class_weight="balanced"</code>, <code>max_iter=300/400</code>.</li>
+            <li><strong><code>DecisionTree (CART)</code>:</strong> <code>max_depth=6</code> (horário) / <code>5</code> (paciente), <code>min_samples_leaf=100/20</code>, <code>class_weight="balanced"</code>.</li>
+            <li><strong><code>RandomForest</code>:</strong> <code>n_estimators=150/200</code>, <code>max_depth=12</code>, <code>min_samples_leaf=50/10</code>, <code>max_samples=200.000 (horário)</code>, <code>balanced_subsample</code>.</li>
+            <li><strong><code>CatBoost</code>:</strong> até <code>1.500/800</code> iterações, <code>lr=0,05</code>, <code>depth=6</code>, <code>auto_class_weights="Balanced"</code>, <code>eval_metric="Logloss"</code>, <code>early_stopping=50</code>, GPU.</li>
+            <li><strong><code>XGBoost</code>:</strong> até <code>1.500/800</code> árvores, <code>lr=0,04</code>, <code>max_depth=6/5</code>, <code>subsample=0,8</code>, <code>colsample_bytree=0,75/0,8</code>, <code>tree_method="hist"</code>, <code>eval_metric="aucpr"</code>, <code>scale_pos_weight=pos_w</code>, <code>early_stopping=50</code>, GPU.</li>
+            <li><strong><code>LightGBM</code>:</strong> até <code>1.500/800</code> árvores, <code>lr=0,04</code>, <code>num_leaves=63/31</code>, <code>subsample=0,8</code>, <code>colsample_bytree=0,75/0,8</code>, <code>scale_pos_weight=pos_w</code>, <code>early_stopping=50</code> em <code>binary_logloss</code>.</li>
+          </ul>
+        </div>
+
+        <h3>4.4 Redes Neurais e Deep Learning Sequencial Causal (PyTorch)</h3>
+        <p>
+          As arquiteturas sequenciais processam diretamente a trajetória horária do paciente sem depender de janelas deslizantes manuais:
+        </p>
+        <ul>
+          <li><strong><code>Tabular_MLP</code>:</strong> Rede densa <code>131 &rarr; 256 &rarr; 128 &rarr; 1</code> com <code>BatchNorm1d</code>, <code>SiLU</code>, <code>Dropout(0,25/0,20)</code>, <code>AdamW (lr=1e-3)</code>, <code>batch=4.096</code>, <code>10</code> épocas e <code>BCEWithLogitsLoss</code> (<code>pos_weight &le; 20</code>).</li>
+          <li><strong>Entrada de 40 Canais (<code>Causal_GRU</code> &amp; <code>Causal_TCN</code>):</strong> <strong>25 variáveis clínicas após <code>ffill</code></strong> (8 vitais, 12 exames laboratoriais principais e 5 índices derivados) + <code>ICULOS</code> + <strong>14 máscaras binárias de observação</strong>.</li>
+          <li><strong><code>Causal_GRU</code>:</strong> 2 camadas recorrentes unidirecionais (<code>hidden=96</code>, <code>dropout=0,25</code>) que propagam o estado oculto \(h_t\) estritamente para o futuro (\(t' \le t\)).</li>
+          <li><strong><code>Causal_TCN</code>:</strong> 4 blocos convolucionais 1D residuais (<code>channels=96</code>, <code>kernel=3</code>, dilatações \(d = 1, 2, 4, 8\)) com <em>padding</em> exclusivamente à esquerda.</li>
+          <li><strong>Treino vs. Teste:</strong> Treino com truncamento para as últimas <code>72h</code> (<code>DL_MAX_LEN=72</code>), <code>15</code> épocas, <code>batch=128</code>, <code>AdamW (lr=1,5e-3)</code> e <code>CosineAnnealingLR</code>; no teste, inferência na <strong>sequência completa sem truncamento</strong>.</li>
+        </ul>
+        <div class="formula-box">
+          $$\mathcal{L}_{\text{Focal}}(p_t) = -\alpha_y\,(1 - p_t)^{\gamma}\,\log(p_t) \cdot m_t, \qquad \gamma = 2{,}0,\quad \alpha_1 \le 15{,}0$$
+        </div>
+
+        <div class="video-card">
+          <video controls preload="metadata" playsinline>
+            <source src="assets/videos/causalgruvstcn.mp4" type="video/mp4" />
+          </video>
+          <div class="video-meta">
+            <strong>Vídeo 2 — Causal GRU vs. Causal TCN Dilatada (Manim)</strong>
+            Como a recorrência unidirecional e as convoluções com <em>padding</em> à esquerda garantem previsão estritamente causal (\(t' \le t\)).
+          </div>
+        </div>
+
+        <h3>4.5 Explicabilidade Clínica (SHAP &amp; Regras CART)</h3>
+        <p>
+          O <strong>SHAP (<em>SHapley Additive exPlanations</em>)</strong> decompõe cada predição na contribuição aditiva de cada variável segundo a teoria dos jogos cooperativos: \(f(x) = \phi_0 + \sum_{j=1}^{M}\phi_j\). Aplicamos o <code>TreeExplainer</code> sobre <strong>5.000 amostras de teste do <code>LightGBM</code></strong>, além de extrair as regras explícitas da árvore <code>CART</code> e inspecionar trajetórias horárias do vencedor <code>CatBoost</code>.
+        </p>
+
+        <h3>4.6 Como Cada Métrica de Validação é Calculada</h3>
+        <div class="card-mini">
+          <h4>PhysioNet 2019 Normalized Utility Score (Métrica Clínica Oficial)</h4>
+          <p>
+            Cada previsão horária recebe recompensa ou penalidade conforme sua distância \(\Delta t = t - t_{\text{sepsis}}\) ao início clínico (que ocorre 6h após o primeiro <code>SepsisLabel = 1</code>). Um alarme verdadeiro atinge recompensa máxima \(+1{,}0\) em \(\Delta t = -6\text{h}\); alarmes falsos custam \(-0{,}05/\text{h}\) e omissões entre \(-6\text{h}\) e \(+3\text{h}\) acumulam penalidade até \(-2{,}0\):
+          </p>
+          <div class="formula-box">
+            $$U_{\text{norm}} = \frac{U_{\text{modelo}} - U_{\text{nula}}}{U_{\text{oráculo}} - U_{\text{nula}}}$$
+            $$U_{\text{TP}}(\Delta t) = \begin{cases} -0{,}05, & \Delta t \lt -12 \\ \dfrac{\Delta t + 12}{6}, & -12 \le \Delta t \le -6 \\ \dfrac{3 - \Delta t}{9}, & -6 \lt \Delta t \le +3 \\ 0, & \Delta t \gt +3 \end{cases}$$
+          </div>
+        </div>
+
+        <div class="video-card">
+          <video controls preload="metadata" playsinline>
+            <source src="assets/videos/utilityscorephysionet.mp4" type="video/mp4" />
+          </video>
+          <div class="video-meta">
+            <strong>Vídeo 3 — PhysioNet 2019 Normalized Utility Score (Manim)</strong>
+            Visualização da função por partes: recompensa crescente até o pico em \(-6\text{h}\), custo de alarme falso (\(-0{,}05/\text{h}\)) e penalidade tardia (\(-2{,}0\)).
+          </div>
+        </div>
+
+        <div class="card-mini">
+          <h4>AUPRC, AUROC, F1, Brier Score e Lead Time Mediano</h4>
+          <ul>
+            <li><strong>AUPRC vs. AUROC:</strong> Com apenas 1,8% de horas positivas, o grande volume de verdadeiros negativos mantém a especificidade alta na AUROC; a <strong>AUPRC</strong> (Precision &times; Recall) expõe diretamente a fadiga de alarme.</li>
+            <li><strong>Lead Time Mediano (teto 12,0h):</strong> Mediana de \(t_{\text{sepsis}} - t_{\text{primeiro alarme}}\) dentro da janela útil \([-12\text{h}, +3\text{h}]\) (alarmes antes de \(-12\text{h}\) penalizam a Utility Score e não contam como antecipação).</li>
+          </ul>
+          <div class="formula-box">
+            $$\text{Precision} = \frac{\text{TP}}{\text{TP}+\text{FP}}, \quad \text{Recall} = \frac{\text{TP}}{\text{TP}+\text{FN}}, \quad F_1 = \frac{2\cdot\text{Prec}\cdot\text{Rec}}{\text{Prec}+\text{Rec}}, \quad \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(\hat{p}_i - y_i)^2$$
+          </div>
+        </div>
+
+        <div class="video-card">
+          <video controls preload="metadata" playsinline>
+            <source src="assets/videos/aurocvsauprcimbalance.mp4" type="video/mp4" />
+          </video>
+          <div class="video-meta">
+            <strong>Vídeo 4 — Desbalanceamento Extremo: AUROC vs. AUPRC (Manim)</strong>
+            Por que 18 falsos alarmes em 100 horas ainda parecem bons na Especificidade (81,6%), mas reduzem a Precisão para 10% na UTI.
+          </div>
+        </div>
+      </section>
+
+      <!-- CAPÍTULO 5 -->
+      <section id="eda" class="wiki-section">
+        <h2>5. Análise Exploratória (EDA) e Auditoria de Missingness</h2>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(event, 'eda-tab-summary')">Resumo por Hospital</button>
+          <button class="tab-btn" onclick="switchTab(event, 'eda-tab-miss')">Auditoria de Missingness (Top 15 + Assimetria)</button>
+        </div>
+
+        <div class="tab-panel active" id="eda-tab-summary">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Subconjunto</th>
+                  <th class="num">Pacientes</th>
+                  <th class="num">Sepse (Pac.)</th>
+                  <th class="num">% Pac.</th>
+                  <th class="num">Registros Horários</th>
+                  <th class="num">Horas <code>Label=1</code></th>
+                  <th class="num">% Horas</th>
+                  <th class="num">Mediana ICULOS (IQR)</th>
+                  <th class="num">Mediana Onset Clínico</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight">
+                  <td><strong>Total (A + B)</strong></td>
+                  <td class="num">40.336</td>
+                  <td class="num">2.932</td>
+                  <td class="num">7,269%</td>
+                  <td class="num">1.552.210</td>
+                  <td class="num">27.916</td>
+                  <td class="num">1,798%</td>
+                  <td class="num">39,0h (24–47)</td>
+                  <td class="num">35,0h (label 29,0h)</td>
+                </tr>
+                <tr>
+                  <td>Hospital A (Set A)</td>
+                  <td class="num">20.336</td>
+                  <td class="num">1.790</td>
+                  <td class="num">8,802%</td>
+                  <td class="num">790.215</td>
+                  <td class="num">17.136</td>
+                  <td class="num">2,169%</td>
+                  <td class="num">40,0h (26–48)</td>
+                  <td class="num">35,5h (label 29,5h)</td>
+                </tr>
+                <tr>
+                  <td>Hospital B (Set B)</td>
+                  <td class="num">20.000</td>
+                  <td class="num">1.142</td>
+                  <td class="num">5,710%</td>
+                  <td class="num">761.995</td>
+                  <td class="num">10.780</td>
+                  <td class="num">1,415%</td>
+                  <td class="num">38,0h (23–47)</td>
+                  <td class="num">34,5h (label 28,5h)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="eda-tab-miss">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Variável</th>
+                  <th class="num">% Ausente Geral</th>
+                  <th class="num">% Ausente (Sepse)</th>
+                  <th class="num">% Ausente (Não-Sepse)</th>
+                  <th class="num">Diferença (Não-Sepse &minus; Sepse)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>FiO2</code></td><td class="num">91,67%</td><td class="num">83,26%</td><td class="num">92,72%</td><td class="num">+9,45 pp</td></tr>
+                <tr><td><code>EtCO2</code></td><td class="num">96,29%</td><td class="num">89,49%</td><td class="num">97,14%</td><td class="num">+7,64 pp</td></tr>
+                <tr><td><code>DBP</code></td><td class="num">31,35%</td><td class="num">25,26%</td><td class="num">32,11%</td><td class="num">+6,85 pp</td></tr>
+                <tr><td><code>pH</code></td><td class="num">93,07%</td><td class="num">88,86%</td><td class="num">93,60%</td><td class="num">+4,73 pp</td></tr>
+                <tr><td><code>O2Sat</code></td><td class="num">13,06%</td><td class="num">9,16%</td><td class="num">13,55%</td><td class="num">+4,39 pp</td></tr>
+                <tr><td><code>MAP</code></td><td class="num">12,45%</td><td class="num">8,61%</td><td class="num">12,93%</td><td class="num">+4,32 pp</td></tr>
+                <tr><td><code>PaCO2</code></td><td class="num">94,44%</td><td class="num">90,82%</td><td class="num">94,89%</td><td class="num">+4,07 pp</td></tr>
+                <tr><td><code>BaseExcess</code></td><td class="num">94,58%</td><td class="num">91,12%</td><td class="num">95,01%</td><td class="num">+3,89 pp</td></tr>
+                <tr><td><code>HR</code></td><td class="num">9,88%</td><td class="num">7,06%</td><td class="num">10,24%</td><td class="num">+3,18 pp</td></tr>
+                <tr><td><code>Lactate</code></td><td class="num">97,33%</td><td class="num">94,62%</td><td class="num">97,67%</td><td class="num">+3,05 pp</td></tr>
+                <tr><td><code>Resp</code></td><td class="num">15,35%</td><td class="num">12,91%</td><td class="num">15,66%</td><td class="num">+2,75 pp</td></tr>
+                <tr><td><code>Potassium</code></td><td class="num">90,69%</td><td class="num">88,42%</td><td class="num">90,97%</td><td class="num">+2,55 pp</td></tr>
+                <tr><td><code>Chloride</code></td><td class="num">95,46%</td><td class="num">93,63%</td><td class="num">95,69%</td><td class="num">+2,05 pp</td></tr>
+                <tr><td><code>Magnesium</code></td><td class="num">93,69%</td><td class="num">91,99%</td><td class="num">93,90%</td><td class="num">+1,91 pp</td></tr>
+                <tr><td><code>HCO3</code></td><td class="num">95,81%</td><td class="num">94,24%</td><td class="num">96,01%</td><td class="num">+1,76 pp</td></tr>
+                <tr><td><code>Unit1 / Unit2</code> (administrativo)</td><td class="num">39,43%</td><td class="num">49,27%</td><td class="num">38,19%</td><td class="num">&minus;11,08 pp</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure>
+          <img src="outputs_sepse/figures/01_eda_prevalence_los.png" alt="EDA Prevalência e Permanência" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 1:</strong> Desbalanceamento paciente vs. hora nos Hospitais A e B, distribuição de permanência e momento de início clínico (mediana 35h).</figcaption>
+        </figure>
+        <figure>
+          <img src="outputs_sepse/figures/02_missingness_informative.png" alt="Informative Missingness" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 2:</strong> <em>Informative missingness</em>: pacientes que evoluem para sepse apresentam menor proporção de exames ausentes.</figcaption>
+        </figure>
+        <figure>
+          <img src="outputs_sepse/figures/03_vitals_trajectory_before_sepsis.png" alt="Trajetória fisiológica pré-sepse" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 3:</strong> Curvas médias (&plusmn; IC 95%) nas 24h anteriores a <code>t_sepsis = 0</code>: elevação progressiva de FC e FR, queda de PAM e pico térmico.</figcaption>
+        </figure>
+      </section>
+
+      <!-- CAPÍTULO 6 -->
+      <section id="descritiva" class="wiki-section">
+        <h2>6. Resultados — Mineração Descritiva e Descoberta de Padrões</h2>
+        <p>
+          O <strong>PCA 2D</strong> capturou <strong>26,21%</strong> da variância total, e o <strong>UMAP 2D</strong> mostrou mistura significativa entre estados basais e pré-sépticos (além de deslocamento parcial entre Hospital A e B).
+          Entre os <strong>2.932 pacientes sépticos</strong>, o <strong>K-Means</strong> (<code>k=2</code>, Silhouette = <code>0,2712</code>) separou um perfil inicial/brando (<code>n=2.351</code>) de um perfil de disfunção orgânica grave (<code>n=581</code>), enquanto o <strong>GMM</strong> (<code>k=6</code>, BIC = <code>42.491,62</code>) detalhou 6 sub-fenótipos.
+        </p>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(event, 'desc-gmm')">Fenótipos GMM (k=6)</button>
+          <button class="tab-btn" onclick="switchTab(event, 'desc-km')">Fenótipos K-Means (k=2)</button>
+          <button class="tab-btn" onclick="switchTab(event, 'desc-rules')">Regras FP-Growth (Top 8)</button>
+        </div>
+
+        <div class="tab-panel active" id="desc-gmm">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Cluster GMM</th><th class="num">Pacientes</th><th class="num">HR</th><th class="num">MAP</th><th class="num">Resp</th><th class="num">Lactato máx</th><th class="num">WBC máx</th><th class="num">Creatinina máx</th><th class="num">Plaquetas mín</th><th class="num">Bilirrubina máx</th><th class="num">SOFA Proxy</th><th>Interpretação Clínica</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Cluster 4</td><td class="num">1.117</td><td class="num">85,66</td><td class="num">83,86</td><td class="num">19,73</td><td class="num">1,39</td><td class="num">11,92</td><td class="num">0,88</td><td class="num">219,60</td><td class="num">0,66</td><td class="num">0,78</td><td>Compensado inicial</td></tr>
+                <tr><td>Cluster 3</td><td class="num">668</td><td class="num">89,99</td><td class="num">80,64</td><td class="num">20,28</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">1,00</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">0,20</td><td>Sem Lactato/WBC/Plaquetas/Bilirrubina na janela</td></tr>
+                <tr><td>Cluster 0</td><td class="num">545</td><td class="num">86,17</td><td class="num">78,15</td><td class="num">19,60</td><td class="num">1,55</td><td class="num">12,17</td><td class="num">3,04</td><td class="num">171,94</td><td class="num">1,03</td><td class="num">3,59</td><td>Idoso / disfunção renal</td></tr>
+                <tr><td>Cluster 2</td><td class="num">327</td><td class="num">103,16</td><td class="num">80,30</td><td class="num">21,61</td><td class="num">2,53</td><td class="num">18,26</td><td class="num">0,97</td><td class="num">263,63</td><td class="num">0,75</td><td class="num">1,26</td><td>Hiper-inflamatório / taquicárdico</td></tr>
+                <tr><td>Cluster 1</td><td class="num">141</td><td class="num">98,48</td><td class="num">75,70</td><td class="num">19,51</td><td class="num">4,97</td><td class="num">16,80</td><td class="num">1,67</td><td class="num">157,57</td><td class="num">2,82</td><td class="num">3,85</td><td>Hiperlactatemia / hipoperfusão</td></tr>
+                <tr><td>Cluster 5</td><td class="num">134</td><td class="num">86,52</td><td class="num">78,64</td><td class="num">20,43</td><td class="num">2,82</td><td class="num">12,54</td><td class="num">2,90</td><td class="num">95,35</td><td class="num">9,92</td><td class="num">6,50</td><td>Hepato-hematológico grave</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="desc-km">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Cluster K-Means</th><th class="num">Pacientes</th><th class="num">HR</th><th class="num">MAP</th><th class="num">Lactato máx</th><th class="num">Creatinina máx</th><th class="num">Plaquetas mín</th><th class="num">Bilirrubina máx</th><th class="num">ShockIndex máx</th><th class="num">SOFA Proxy máx</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Cluster 0 (Inicial / Brando)</td><td class="num">2.351</td><td class="num">88,98</td><td class="num">82,91</td><td class="num">1,68</td><td class="num">1,01</td><td class="num">225,47</td><td class="num">0,89</td><td class="num">0,868</td><td class="num">0,867</td></tr>
+                <tr><td>Cluster 1 (Disfunção Múltipla)</td><td class="num">581</td><td class="num">90,18</td><td class="num">74,92</td><td class="num">2,91</td><td class="num">3,27</td><td class="num">137,83</td><td class="num">4,00</td><td class="num">0,995</td><td class="num">4,725</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="desc-rules">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Antecedentes Clínicos (&rarr; SEPSIS_ONSET)</th><th class="num">Support</th><th class="num">Confidence</th><th class="num">Lift</th><th class="num">Conviction</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight"><td><code>ShockIndex (&gt;0.9) + Taquicardia (HR&gt;100) + Taquipneia (Resp&gt;=22)</code></td><td class="num">0,0159</td><td class="num">11,82%</td><td class="num">1,5755</td><td class="num">1,0490</td></tr>
+                <tr><td><code>Taquicardia (HR&gt;100) + Taquipneia (Resp&gt;=22)</code></td><td class="num">0,0226</td><td class="num">11,67%</td><td class="num">1,5545</td><td class="num">1,0471</td></tr>
+                <tr><td><code>Creatinina_Alta (&gt;1.5)</code></td><td class="num">0,0161</td><td class="num">11,07%</td><td class="num">1,4757</td><td class="num">1,0401</td></tr>
+                <tr><td><code>ShockIndex (&gt;0.9) + Taquicardia (HR&gt;100)</code></td><td class="num">0,0213</td><td class="num">11,00%</td><td class="num">1,4654</td><td class="num">1,0392</td></tr>
+                <tr><td><code>Leucocitose (WBC&gt;12) + Taquipneia (Resp&gt;=22)</code></td><td class="num">0,0184</td><td class="num">10,81%</td><td class="num">1,4400</td><td class="num">1,0370</td></tr>
+                <tr><td><code>Taquicardia (HR&gt;100)</code></td><td class="num">0,0304</td><td class="num">10,66%</td><td class="num">1,4209</td><td class="num">1,0354</td></tr>
+                <tr><td><code>ShockIndex (&gt;0.9) + Taquipneia (Resp&gt;=22)</code></td><td class="num">0,0198</td><td class="num">10,39%</td><td class="num">1,3847</td><td class="num">1,0322</td></tr>
+                <tr><td><code>Leucocitose (WBC&gt;12)</code></td><td class="num">0,0268</td><td class="num">10,14%</td><td class="num">1,3506</td><td class="num">1,0293</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure>
+          <img src="outputs_sepse/figures/04_pca_umap_sepsis_and_hospitals.png" alt="PCA e UMAP" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 4:</strong> PCA 2D (26,2% var.) e UMAP 2D por desfecho clínico e por hospital.</figcaption>
+        </figure>
+        <figure>
+          <img src="outputs_sepse/figures/05_sepsis_phenotypes_heatmap.png" alt="Fenótipos K-Means" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 5:</strong> Z-score dos fenótipos clínicos pré-sepse (K-Means <code>k=2</code>, Silhouette = 0,271).</figcaption>
+        </figure>
+        <figure>
+          <img src="outputs_sepse/figures/06_association_rules_lift_confidence.png" alt="Regras FP-Growth" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 6:</strong> Regras clínicas mais associadas à entrada em sepse mineradas via <code>FP-Growth</code>.</figcaption>
+        </figure>
+      </section>
+
+      <!-- CAPÍTULO 7 -->
+      <section id="preditiva" class="wiki-section">
+        <h2>7. Desempenho dos Modelos Preditivos (Visão A e Visão B)</h2>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(event, 'pred-hourly')">Visão A — Predição Precoce Hora a Hora (11 modelos)</button>
+          <button class="tab-btn" onclick="switchTab(event, 'pred-patient')">Visão B — Classificação por Paciente 12h (9 modelos)</button>
+        </div>
+
+        <div class="tab-panel active" id="pred-hourly">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Modelo</th><th class="num">Utility Score</th><th class="num">AUPRC</th><th class="num">AUROC</th><th class="num">F1</th><th class="num">Recall</th><th class="num">Specificity</th><th class="num">Precision</th><th class="num">Brier</th><th class="num">Lead Time</th><th class="num">Detecção Pac.</th><th class="num">Limiar</th><th class="num">Treino (s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight"><td><strong>CatBoost</strong></td><td class="num"><strong>0,4141</strong></td><td class="num"><strong>0,1190</strong></td><td class="num"><strong>0,8390</strong></td><td class="num">0,1177</td><td class="num">0,7052</td><td class="num">0,8119</td><td class="num">0,0642</td><td class="num">0,1384</td><td class="num">12,0h</td><td class="num">87,05%</td><td class="num">0,4931</td><td class="num">11,09</td></tr>
+                <tr><td><strong>XGBoost</strong></td><td class="num">0,4030</td><td class="num">0,1167</td><td class="num">0,8359</td><td class="num">0,1177</td><td class="num">0,6897</td><td class="num">0,8165</td><td class="num">0,0644</td><td class="num">0,1270</td><td class="num">12,0h</td><td class="num">87,73%</td><td class="num">0,4745</td><td class="num">28,71</td></tr>
+                <tr><td><strong>Causal_GRU (PyTorch)</strong></td><td class="num">0,3769</td><td class="num">0,1010</td><td class="num">0,8131</td><td class="num"><strong>0,1341</strong></td><td class="num">0,5705</td><td class="num">0,8730</td><td class="num"><strong>0,0760</strong></td><td class="num">0,1283</td><td class="num">12,0h</td><td class="num">73,64%</td><td class="num">0,4598</td><td class="num">26,85</td></tr>
+                <tr><td>RandomForest</td><td class="num">0,3716</td><td class="num">0,0950</td><td class="num">0,8168</td><td class="num">0,1144</td><td class="num">0,6456</td><td class="num">0,8236</td><td class="num">0,0628</td><td class="num">0,0888</td><td class="num">12,0h</td><td class="num">84,77%</td><td class="num">0,3500</td><td class="num">53,36</td></tr>
+                <tr><td>Causal_TCN (PyTorch)</td><td class="num">0,3559</td><td class="num">0,1105</td><td class="num">0,8095</td><td class="num">0,1045</td><td class="num">0,6661</td><td class="num">0,7971</td><td class="num">0,0567</td><td class="num">0,1170</td><td class="num">12,0h</td><td class="num">85,68%</td><td class="num">0,3829</td><td class="num">46,42</td></tr>
+                <tr><td>Tabular_MLP (PyTorch)</td><td class="num">0,3306</td><td class="num">0,0925</td><td class="num">0,7954</td><td class="num">0,1045</td><td class="num">0,6146</td><td class="num">0,8142</td><td class="num">0,0571</td><td class="num">0,0849</td><td class="num">12,0h</td><td class="num">80,68%</td><td class="num">0,3505</td><td class="num">124,10</td></tr>
+                <tr><td>LogisticRegression</td><td class="num">0,3137</td><td class="num">0,0769</td><td class="num">0,7680</td><td class="num">0,1060</td><td class="num">0,5609</td><td class="num">0,8348</td><td class="num">0,0585</td><td class="num">0,1847</td><td class="num">12,0h</td><td class="num">78,41%</td><td class="num">0,5607</td><td class="num">34,10</td></tr>
+                <tr><td>DecisionTree (CART)</td><td class="num">0,2947</td><td class="num">0,0784</td><td class="num">0,7671</td><td class="num">0,1155</td><td class="num">0,4858</td><td class="num">0,8732</td><td class="num">0,0655</td><td class="num">0,1769</td><td class="num">12,0h</td><td class="num">64,32%</td><td class="num">0,6000</td><td class="num">43,04</td></tr>
+                <tr><td>LightGBM</td><td class="num">0,2627</td><td class="num">0,0619</td><td class="num">0,7566</td><td class="num">0,1000</td><td class="num">0,5001</td><td class="num">0,8444</td><td class="num">0,0556</td><td class="num"><strong>0,0180</strong></td><td class="num">12,0h</td><td class="num">66,82%</td><td class="num">0,0714</td><td class="num">35,52</td></tr>
+                <tr><td>SIRS_Score (Baseline)</td><td class="num">0,0909</td><td class="num">0,0303</td><td class="num">0,6476</td><td class="num">0,0759</td><td class="num">0,2139</td><td class="num">0,9191</td><td class="num">0,0462</td><td class="num">0,1325</td><td class="num">8,0h</td><td class="num">49,77%</td><td class="num">0,5500</td><td class="num">0,00</td></tr>
+                <tr><td>qSOFA_Proxy (Baseline)</td><td class="num">0,0141</td><td class="num">0,0224</td><td class="num">0,5792</td><td class="num">0,0455</td><td class="num">0,0684</td><td class="num">0,9645</td><td class="num">0,0341</td><td class="num">0,1222</td><td class="num">7,0h</td><td class="num">25,68%</td><td class="num">0,5500</td><td class="num">0,00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout warn">
+            <strong>Diagnóstico Técnico Honesto:</strong> (1) O <code>LightGBM</code> sofreu parada precoce prematura (<code>binary_logloss</code> com <code>scale_pos_weight &approx; 54</code> deixou só 36/171 features ativas);
+            (2) modelos ponderados apresentam <strong>superestimação de probabilidade</strong> na curva de calibração e precisão horária de 5,7%–7,6%;
+            (3) <code>Lead Time Mediano = 12,0h</code> é o <strong>teto máximo</strong> da janela de avaliação (<code>[-12h, +3h]</code>) em <code>compute_median_lead_time</code> (alarmes anteriores a <code>-12h</code> são penalizados a <code>-0,05/h</code> na Utility Score e não entram no lead time).
+          </div>
+        </div>
+
+        <div class="tab-panel" id="pred-patient">
+          <div class="table-wrap">
+            <table class="tutorial-table">
+              <thead>
+                <tr>
+                  <th>Modelo</th><th class="num">AUPRC</th><th class="num">AUROC</th><th class="num">F1</th><th class="num">Recall</th><th class="num">Precision</th><th class="num">Brier</th><th class="num">Treino (s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight"><td><strong>XGBoost</strong></td><td class="num"><strong>0,4271</strong></td><td class="num"><strong>0,8230</strong></td><td class="num"><strong>0,4085</strong></td><td class="num">0,3477</td><td class="num">0,4951</td><td class="num">0,1327</td><td class="num">1,52</td></tr>
+                <tr><td><strong>CatBoost</strong></td><td class="num">0,4121</td><td class="num">0,8189</td><td class="num">0,4034</td><td class="num">0,3727</td><td class="num">0,4397</td><td class="num">0,1500</td><td class="num">10,31</td></tr>
+                <tr><td>RandomForest</td><td class="num">0,3592</td><td class="num">0,7938</td><td class="num">0,3624</td><td class="num">0,2500</td><td class="num"><strong>0,6587</strong></td><td class="num">0,1073</td><td class="num">4,61</td></tr>
+                <tr><td>LogisticRegression</td><td class="num">0,3474</td><td class="num">0,7796</td><td class="num">0,3515</td><td class="num">0,3659</td><td class="num">0,3382</td><td class="num">0,1802</td><td class="num">4,09</td></tr>
+                <tr><td>LightGBM</td><td class="num">0,3287</td><td class="num">0,8008</td><td class="num">0,3508</td><td class="num">0,3727</td><td class="num">0,3313</td><td class="num"><strong>0,0666</strong></td><td class="num">0,54</td></tr>
+                <tr><td>DecisionTree (CART)</td><td class="num">0,3003</td><td class="num">0,7162</td><td class="num">0,3438</td><td class="num">0,3227</td><td class="num">0,3679</td><td class="num">0,1799</td><td class="num">0,60</td></tr>
+                <tr><td>IsolationForest (Unsup)</td><td class="num">0,1549</td><td class="num">0,6558</td><td class="num">0,2292</td><td class="num"><strong>0,4159</strong></td><td class="num">0,1582</td><td class="num">0,0995</td><td class="num">0,50</td></tr>
+                <tr><td>SIRS_Score</td><td class="num">0,1038</td><td class="num">0,5895</td><td class="num">0,1929</td><td class="num">0,3205</td><td class="num">0,1380</td><td class="num">0,2111</td><td class="num">0,00</td></tr>
+                <tr><td>qSOFA_Proxy</td><td class="num">0,0836</td><td class="num">0,5426</td><td class="num">0,1329</td><td class="num">0,1795</td><td class="num">0,1055</td><td class="num">0,2677</td><td class="num">0,00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure>
+          <img src="outputs_sepse/figures/07_roc_pr_calibration_curves.png" alt="Curvas ROC, PR, Calibração e Utility" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 7:</strong> Curvas ROC, Precision-Recall, calibração probabilística e ranking pela PhysioNet Normalized Utility Score.</figcaption>
+        </figure>
+      </section>
+
+      <!-- CAPÍTULO 8 -->
+      <section id="interhospitalar" class="wiki-section">
+        <h2>8. Validação Externa Inter-Hospitalar (Hospital A &rarr; Hospital B)</h2>
+        <p>
+          Avaliamos <strong>5 famílias representativas</strong> da Visão A (<code>CatBoost</code>, <code>Causal_GRU</code>, <code>XGBoost</code>, <code>LightGBM</code> e <code>LogisticRegression</code>) treinadas exclusivamente no Hospital A e testadas sem re-treino em 100% do Hospital B. Entre os modelos competitivos de alta acurácia, a <code>Causal_GRU</code> sofreu a menor perda de AUROC (<code>&minus;0,0330</code> vs. <code>&minus;0,0653</code> do <code>CatBoost</code> e <code>&minus;0,0649</code> do <code>XGBoost</code>; <code>LightGBM</code> teve <code>&minus;0,0141</code> de base fraca e <code>LogisticRegression</code> <code>&minus;0,0329</code>).
+        </p>
+        <div class="table-wrap">
+          <table class="tutorial-table">
+            <thead>
+              <tr>
+                <th>Modelo</th><th class="num">Utility (A&rarr;B)</th><th class="num">&Delta; Utility</th><th class="num">AUPRC (A&rarr;B)</th><th class="num">AUROC (A&rarr;B)</th><th class="num">&Delta; AUROC</th><th class="num">F1</th><th class="num">Recall</th><th class="num">Specificity</th><th class="num">Precision</th><th class="num">Detecção Pac.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight"><td><strong>CatBoost</strong></td><td class="num"><strong>0,2751</strong></td><td class="num">&minus;0,1390</td><td class="num">0,0719</td><td class="num">0,7737</td><td class="num">&minus;0,0653</td><td class="num"><strong>0,1117</strong></td><td class="num">0,4635</td><td class="num">0,9018</td><td class="num">0,0635</td><td class="num">61,21%</td></tr>
+              <tr><td><strong>Causal_GRU (PyTorch)</strong></td><td class="num">0,2649</td><td class="num">&minus;0,1120</td><td class="num"><strong>0,0834</strong></td><td class="num"><strong>0,7801</strong></td><td class="num"><strong>&minus;0,0330</strong></td><td class="num">0,0951</td><td class="num">0,5433</td><td class="num">0,8581</td><td class="num">0,0521</td><td class="num">69,79%</td></tr>
+              <tr><td>XGBoost</td><td class="num">0,2611</td><td class="num">&minus;0,1419</td><td class="num">0,0656</td><td class="num">0,7710</td><td class="num">&minus;0,0649</td><td class="num">0,1113</td><td class="num">0,4365</td><td class="num"><strong>0,9081</strong></td><td class="num"><strong>0,0638</strong></td><td class="num">62,26%</td></tr>
+              <tr><td>LightGBM</td><td class="num">0,2365</td><td class="num">&minus;0,0262</td><td class="num">0,0518</td><td class="num">0,7425</td><td class="num">&minus;0,0141</td><td class="num">0,0876</td><td class="num">0,5407</td><td class="num">0,8449</td><td class="num">0,0476</td><td class="num">71,28%</td></tr>
+              <tr><td>LogisticRegression</td><td class="num">0,1836</td><td class="num">&minus;0,1301</td><td class="num">0,0576</td><td class="num">0,7351</td><td class="num">&minus;0,0329</td><td class="num">0,0756</td><td class="num">0,5596</td><td class="num">0,8099</td><td class="num">0,0405</td><td class="num">76,53%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure>
+          <img src="outputs_sepse/figures/08_interhospital_generalization.png" alt="Generalização Inter-Hospitalar" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 8:</strong> Queda de utilidade sob <em>domain shift</em> (Hospital A &rarr; Hospital B). <code>Causal_GRU</code> preservou a maior AUROC (0,7801) e AUPRC (0,0834) externas.</figcaption>
+        </figure>
+      </section>
+
+      <!-- CAPÍTULO 9 -->
+      <section id="xai" class="wiki-section">
+        <h2>9. Explicabilidade Clínica (SHAP, CART e Trajetórias)</h2>
+        <p>
+          O ranking SHAP abaixo foi computado sobre <strong>5.000 amostras de teste no modelo <code>LightGBM</code></strong> (lembrando que apenas 36 features tiveram impacto &gt; 0 devido ao <em>early stopping</em> precoce, logo reflete o <code>LightGBM</code> e não os pesos exatos de <code>CatBoost</code>/<code>XGBoost</code>).
+        </p>
+        <div class="table-wrap">
+          <table class="tutorial-table">
+            <thead>
+              <tr><th>Rank</th><th>Feature</th><th class="num">Mean(|SHAP|)</th><th>Interpretação</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>SIRS_Score</code></td><td class="num">0,1349</td><td>Critério inflamatório sistêmico</td></tr>
+              <tr><td>2</td><td><code>obs_count_Platelets</code></td><td class="num">0,1198</td><td><em>Informative missingness</em> (frequência de hemogramas)</td></tr>
+              <tr><td>3</td><td><code>Lactate</code></td><td class="num">0,1096</td><td>Marcador de hipoperfusão tecidual</td></tr>
+              <tr><td>4</td><td><code>raw_HospAdmTime</code></td><td class="num">0,0747</td><td>Variável administrativa pré-UTI</td></tr>
+              <tr><td>5</td><td><code>BUN</code></td><td class="num">0,0743</td><td>Função renal / ureia</td></tr>
+              <tr><td>6</td><td><code>Temp_roll6_mean</code></td><td class="num">0,0725</td><td>Tendência térmica causal (6h)</td></tr>
+              <tr><td>7</td><td><code>Temp_roll6_max</code></td><td class="num">0,0513</td><td>Pico térmico causal (6h)</td></tr>
+              <tr><td>8</td><td><code>raw_Unit1</code></td><td class="num">0,0502</td><td>Tipo de unidade / proxy institucional</td></tr>
+              <tr><td>9</td><td><code>AST</code></td><td class="num">0,0399</td><td>Enzima hepática</td></tr>
+              <tr><td>10</td><td><code>tsl_Lactate</code></td><td class="num">0,0389</td><td><em>Informative missingness</em> (recência do lactato)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure>
+          <img src="outputs_sepse/figures/09_shap_summary_bar_beeswarm.png" alt="SHAP Summary" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 9:</strong> Importância global e direção do impacto SHAP (<code>LightGBM</code>).</figcaption>
+        </figure>
+        <figure>
+          <img src="outputs_sepse/figures/10_patient_risk_trajectories.png" alt="Trajetórias individuais de risco" onclick="openLightbox(this)" />
+          <figcaption><strong>Figura 10:</strong> Trajetórias horárias do <code>CatBoost</code> em três pacientes sépticos do teste (#171, #178, #185). Linha vermelha: probabilidade predita; eixo direito: <code>HR</code> (verde) e <code>MAP</code> (roxo).</figcaption>
+        </figure>
+      </section>
+
+      <!-- CAPÍTULO 10 -->
+      <section id="limitacoes" class="wiki-section">
+        <h2>10. Limitações Críticas e Próximos Passos</h2>
+        <div class="callout crit">
+          <strong>Limitações Críticas Identificadas:</strong>
+          <ul>
+            <li><strong>Confundimento por Conduta Médica:</strong> A forte presença de <code>obs_count_Platelets</code>, <code>tsl_Lactate</code>, <code>raw_HospAdmTime</code> e <code>raw_Unit1</code> indica que parte do sinal decorre de padrões operacionais hospitalares, explicando a queda de Utility Score na transferência A &rarr; B.</li>
+            <li><strong>Fadiga de Alarme &amp; Calibração:</strong> Precisão horária entre 5,7% e 7,6% requer calibração isotônica/Platt e histerese de alarmes antes de qualquer uso clínico.</li>
+            <li><strong>Lacunas da Base:</strong> Ausência de Escala de Glasgow (<code>GCS</code>) e registros de antibióticos/vasopressores no PhysioNet 2019.</li>
+          </ul>
+        </div>
+        <div class="callout ok">
+          <strong>Próximos Passos Recomendados:</strong> (1) Estudo de ablação removendo variáveis administrativas/contagens de solicitação de exames; (2) calibração isotônica na validação + supressão temporal de alarmes repetidos; (3) SHAP direto no <code>CatBoost</code> e ajuste do <code>LightGBM</code> com parada por AUPRC; e (4) validação externa em bases credenciadas com terapias completas (<a class="ext-link" href="https://physionet.org/content/mimiciv/" target="_blank" rel="noopener noreferrer">MIMIC-IV</a>, <a class="ext-link" href="https://physionet.org/content/eicu-crd/" target="_blank" rel="noopener noreferrer">eICU-CRD</a>).
+        </div>
+      </section>
+
+      <!-- Paginação entre capítulos (visível no modo capítulos) -->
+      <div class="chapter-pagination" id="chapter-pagination"></div>
+    </main>
+
+    <!-- Sumário lateral direito -->
+    <aside class="chapter-toc" id="chapter-toc">
+      <div class="toc-sticky">
+        <h3>Nesta seção</h3>
+        <ul id="toc-list"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <div>
+      <img id="lightbox-img" src="" alt="" />
+      <div id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <script>
+    const chapters = Array.from(document.querySelectorAll(".wiki-section"));
+    const navLinks = Array.from(document.querySelectorAll("#chapter-list a"));
+    const navSticky = document.getElementById("nav-sticky");
+    const navToggle = document.getElementById("nav-toggle");
+    const navCurrentLabel = document.getElementById("nav-current-label");
+    const tocList = document.getElementById("toc-list");
+    const tocAside = document.getElementById("chapter-toc");
+    const paginationEl = document.getElementById("chapter-pagination");
+    const modeBtn = document.getElementById("toggle-mode-btn");
+
+    let singlePageMode = false;
+
+    function buildChapterToc(sectionEl) {
+      tocList.innerHTML = "";
+      const headings = Array.from(sectionEl.querySelectorAll("h3"));
+      if (headings.length === 0) {
+        tocAside.style.visibility = "hidden";
+        return;
+      }
+      tocAside.style.visibility = "visible";
+      headings.forEach((h, idx) => {
+        if (!h.id) h.id = sectionEl.id + "-sub-" + (idx + 1);
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "#" + h.id;
+        a.textContent = h.textContent;
+        if (idx === 0) a.classList.add("active");
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          h.scrollIntoView({ behavior: "smooth", block: "start" });
+          tocList.querySelectorAll("a").forEach(x => x.classList.remove("active"));
+          a.classList.add("active");
+        });
+        li.appendChild(a);
+        tocList.appendChild(li);
+      });
+    }
+
+    function buildPagination(idx) {
+      paginationEl.innerHTML = "";
+      if (idx > 0) {
+        const prevSec = chapters[idx - 1];
+        const prevLink = navLinks.find(a => a.getAttribute("href") === "#" + prevSec.id);
+        const a = document.createElement("a");
+        a.href = "#" + prevSec.id;
+        a.className = "chapter-btn prev";
+        a.innerHTML = `<span>&lsaquo;</span><span><span class="chapter-btn-label">Anterior</span><span class="chapter-btn-title">${prevLink ? prevLink.textContent : prevSec.id}</span></span>`;
+        a.addEventListener("click", (e) => { e.preventDefault(); activateChapter(prevSec.id); });
+        paginationEl.appendChild(a);
+      }
+      if (idx < chapters.length - 1) {
+        const nextSec = chapters[idx + 1];
+        const nextLink = navLinks.find(a => a.getAttribute("href") === "#" + nextSec.id);
+        const a = document.createElement("a");
+        a.href = "#" + nextSec.id;
+        a.className = "chapter-btn next";
+        a.innerHTML = `<span><span class="chapter-btn-label">Próximo</span><span class="chapter-btn-title">${nextLink ? nextLink.textContent : nextSec.id}</span></span><span>&rsaquo;</span>`;
+        a.addEventListener("click", (e) => { e.preventDefault(); activateChapter(nextSec.id); });
+        paginationEl.appendChild(a);
+      }
+    }
+
+    function activateChapter(id, updateHash = true) {
+      let targetIdx = chapters.findIndex(s => s.id === id);
+      if (targetIdx === -1) targetIdx = 0;
+      const targetSec = chapters[targetIdx];
+
+      if (!singlePageMode) {
+        chapters.forEach(s => s.classList.toggle("active", s === targetSec));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      navLinks.forEach(a => {
+        const match = a.getAttribute("href") === "#" + targetSec.id;
+        a.classList.toggle("active", match);
+        if (match) navCurrentLabel.textContent = a.textContent;
+      });
+
+      buildChapterToc(targetSec);
+      buildPagination(targetIdx);
+      if (updateHash) history.replaceState(null, "", "#" + targetSec.id);
+      navSticky.classList.remove("open");
+      navToggle.setAttribute("aria-expanded", "false");
+    }
+
+    navLinks.forEach(a => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        activateChapter(a.getAttribute("href").slice(1));
+      });
+    });
+
+    navToggle.addEventListener("click", () => {
+      const isOpen = navSticky.classList.toggle("open");
+      navToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    modeBtn.addEventListener("click", () => {
+      singlePageMode = !singlePageMode;
+      document.body.classList.toggle("single-page", singlePageMode);
+      modeBtn.textContent = singlePageMode ? "Voltar ao modo capítulos" : "Ver tudo em página única";
+      if (!singlePageMode) {
+        const hashId = location.hash ? location.hash.slice(1) : "resumo";
+        activateChapter(hashId, false);
+      }
+    });
+
+    function switchTab(evt, panelId) {
+      const section = evt.target.closest("section");
+      section.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      section.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      evt.target.classList.add("active");
+      document.getElementById(panelId).classList.add("active");
+    }
+
+    function openLightbox(img) {
+      document.getElementById("lightbox-img").src = img.src;
+      document.getElementById("lightbox-caption").textContent = img.alt;
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    document.querySelectorAll("table").forEach(table => {
+      const headers = table.querySelectorAll("thead th");
+      headers.forEach((th, colIdx) => {
+        let asc = false;
+        th.title = "Clique para ordenar esta coluna";
+        th.addEventListener("click", () => {
+          const tbody = table.querySelector("tbody");
+          const rows = Array.from(tbody.querySelectorAll("tr"));
+          const parseCell = (tr) => {
+            const raw = tr.children[colIdx].innerText.trim().replace("%", "").replace("h", "").replace("pp", "").replace(/\./g, "").replace(",", ".").replace("−", "-");
+            const num = parseFloat(raw);
+            return Number.isNaN(num) ? tr.children[colIdx].innerText.trim().toLowerCase() : num;
+          };
+          rows.sort((a, b) => {
+            const va = parseCell(a), vb = parseCell(b);
+            if (typeof va === "number" && typeof vb === "number") return asc ? va - vb : vb - va;
+            return asc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+          });
+          asc = !asc;
+          rows.forEach(r => tbody.appendChild(r));
+        });
+      });
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const initialId = location.hash ? location.hash.slice(1) : "resumo";
+      activateChapter(initialId, false);
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\(", right: "\\)", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "in_colab": true,
+  "smoke_test": false,
+  "use_gpu": true,
+  "gpu_name": "Tesla T4",
+  "cpu_count": 8,
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "torch": "2.14.1+cu130",
+    "lightgbm": true,
+    "xgboost": true,
+    "catboost": true,
+    "shap": true,
+    "mlxtend": true,
+    "umap": true
+  }
+}

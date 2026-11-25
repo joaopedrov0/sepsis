@@ -1,0 +1,724 @@
+{
+  "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "in_colab": true,
+    "smoke_test": false,
+    "use_gpu": true,
+    "gpu_name": "Tesla T4",
+    "cpu_count": 8,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "torch": "2.14.1+cu130",
+      "lightgbm": true,
+      "xgboost": true,
+      "catboost": true,
+      "shap": true,
+      "mlxtend": true,
+      "umap": true
+    }
+  },
+  "eda_summary": {
+    "overall": {
+      "n_patients": 40336,
+      "n_sepsis_patients": 2932,
+      "patient_sepsis_pct": 7.269,
+      "n_rows": 1552210,
+      "n_sepsis_rows": 27916,
+      "hourly_sepsis_pct": 1.798,
+      "median_icu_hours": 39.0,
+      "iqr_icu_hours": [
+        24.0,
+        47.0
+      ],
+      "median_first_label_hour": 29.0,
+      "median_clinical_onset_hour": 35.0
+    },
+    "hospital_A": {
+      "n_patients": 20336,
+      "n_sepsis_patients": 1790,
+      "patient_sepsis_pct": 8.802,
+      "n_rows": 790215,
+      "n_sepsis_rows": 17136,
+      "hourly_sepsis_pct": 2.169,
+      "median_icu_hours": 40.0,
+      "iqr_icu_hours": [
+        26.0,
+        48.0
+      ],
+      "median_first_label_hour": 29.5,
+      "median_clinical_onset_hour": 35.5
+    },
+    "hospital_B": {
+      "n_patients": 20000,
+      "n_sepsis_patients": 1142,
+      "patient_sepsis_pct": 5.71,
+      "n_rows": 761995,
+      "n_sepsis_rows": 10780,
+      "hourly_sepsis_pct": 1.415,
+      "median_icu_hours": 38.0,
+      "iqr_icu_hours": [
+        23.0,
+        47.0
+      ],
+      "median_first_label_hour": 28.5,
+      "median_clinical_onset_hour": 34.5
+    }
+  },
+  "top_missingness_diff": [
+    {
+      "feature": "FiO2",
+      "missing_overall_pct": 91.67,
+      "missing_sepsis_pct": 83.26,
+      "missing_nonsepsis_pct": 92.72,
+      "diff_nonsepsis_minus_sepsis": 9.45
+    },
+    {
+      "feature": "EtCO2",
+      "missing_overall_pct": 96.29,
+      "missing_sepsis_pct": 89.49,
+      "missing_nonsepsis_pct": 97.14,
+      "diff_nonsepsis_minus_sepsis": 7.64
+    },
+    {
+      "feature": "DBP",
+      "missing_overall_pct": 31.35,
+      "missing_sepsis_pct": 25.26,
+      "missing_nonsepsis_pct": 32.11,
+      "diff_nonsepsis_minus_sepsis": 6.85
+    },
+    {
+      "feature": "pH",
+      "missing_overall_pct": 93.07,
+      "missing_sepsis_pct": 88.86,
+      "missing_nonsepsis_pct": 93.6,
+      "diff_nonsepsis_minus_sepsis": 4.73
+    },
+    {
+      "feature": "O2Sat",
+      "missing_overall_pct": 13.06,
+      "missing_sepsis_pct": 9.16,
+      "missing_nonsepsis_pct": 13.55,
+      "diff_nonsepsis_minus_sepsis": 4.39
+    },
+    {
+      "feature": "MAP",
+      "missing_overall_pct": 12.45,
+      "missing_sepsis_pct": 8.61,
+      "missing_nonsepsis_pct": 12.93,
+      "diff_nonsepsis_minus_sepsis": 4.32
+    },
+    {
+      "feature": "PaCO2",
+      "missing_overall_pct": 94.44,
+      "missing_sepsis_pct": 90.82,
+      "missing_nonsepsis_pct": 94.89,
+      "diff_nonsepsis_minus_sepsis": 4.07
+    },
+    {
+      "feature": "BaseExcess",
+      "missing_overall_pct": 94.58,
+      "missing_sepsis_pct": 91.12,
+      "missing_nonsepsis_pct": 95.01,
+      "diff_nonsepsis_minus_sepsis": 3.89
+    },
+    {
+      "feature": "HR",
+      "missing_overall_pct": 9.88,
+      "missing_sepsis_pct": 7.06,
+      "missing_nonsepsis_pct": 10.24,
+      "diff_nonsepsis_minus_sepsis": 3.18
+    },
+    {
+      "feature": "Lactate",
+      "missing_overall_pct": 97.33,
+      "missing_sepsis_pct": 94.62,
+      "missing_nonsepsis_pct": 97.67,
+      "diff_nonsepsis_minus_sepsis": 3.05
+    },
+    {
+      "feature": "Resp",
+      "missing_overall_pct": 15.35,
+      "missing_sepsis_pct": 12.91,
+      "missing_nonsepsis_pct": 15.66,
+      "diff_nonsepsis_minus_sepsis": 2.75
+    },
+    {
+      "feature": "Potassium",
+      "missing_overall_pct": 90.69,
+      "missing_sepsis_pct": 88.42,
+      "missing_nonsepsis_pct": 90.97,
+      "diff_nonsepsis_minus_sepsis": 2.55
+    },
+    {
+      "feature": "Chloride",
+      "missing_overall_pct": 95.46,
+      "missing_sepsis_pct": 93.63,
+      "missing_nonsepsis_pct": 95.69,
+      "diff_nonsepsis_minus_sepsis": 2.05
+    },
+    {
+      "feature": "Magnesium",
+      "missing_overall_pct": 93.69,
+      "missing_sepsis_pct": 91.99,
+      "missing_nonsepsis_pct": 93.9,
+      "diff_nonsepsis_minus_sepsis": 1.91
+    },
+    {
+      "feature": "HCO3",
+      "missing_overall_pct": 95.81,
+      "missing_sepsis_pct": 94.24,
+      "missing_nonsepsis_pct": 96.01,
+      "diff_nonsepsis_minus_sepsis": 1.76
+    }
+  ],
+  "descriptive_mining": {
+    "pca_2d_explained_variance_pct": 26.21,
+    "projection_method": "UMAP",
+    "kmeans_best_k": 2,
+    "kmeans_silhouette": 0.2712,
+    "kmeans_cluster_profiles": [
+      {
+        "Cluster_KMeans": 0,
+        "HR_mean": 88.98,
+        "MAP_mean": 82.913,
+        "Resp_mean": 20.08,
+        "Temp_mean": 37.091,
+        "O2Sat_mean": 97.236,
+        "Lactate_max": 1.679,
+        "WBC_max": 13.045,
+        "Creatinine_max": 1.008,
+        "Platelets_min": 225.473,
+        "Bilirubin_total_max": 0.893,
+        "Age": 61.752,
+        "ShockIndex_max": 0.868,
+        "SOFA_Proxy_Partial_max": 0.867,
+        "n_patients": 2351
+      },
+      {
+        "Cluster_KMeans": 1,
+        "HR_mean": 90.18,
+        "MAP_mean": 74.918,
+        "Resp_mean": 19.845,
+        "Temp_mean": 36.754,
+        "O2Sat_mean": 96.719,
+        "Lactate_max": 2.914,
+        "WBC_max": 13.741,
+        "Creatinine_max": 3.27,
+        "Platelets_min": 137.828,
+        "Bilirubin_total_max": 3.995,
+        "Age": 63.286,
+        "ShockIndex_max": 0.995,
+        "SOFA_Proxy_Partial_max": 4.725,
+        "n_patients": 581
+      }
+    ],
+    "gmm_best_k": 6,
+    "gmm_bic": 42491.62,
+    "top_association_rules": [
+      {
+        "antecedents_str": "ShockIndex (>0.9) + Taquicardia (HR>100) + Taquipneia (Resp>=22)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.0158685470041718,
+        "confidence": 0.118230358504958,
+        "lift": 1.5755042077582593,
+        "conviction": 1.0489781977075006
+      },
+      {
+        "antecedents_str": "Taquicardia (HR>100) + Taquipneia (Resp>=22)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.0226254766962708,
+        "confidence": 0.1166534705727104,
+        "lift": 1.5544910466392807,
+        "conviction": 1.047105635801101
+      },
+      {
+        "antecedents_str": "Creatinina_Alta (>1.5)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.016073302449387,
+        "confidence": 0.1107388467642391,
+        "lift": 1.475674448132874,
+        "conviction": 1.040141162090585
+      },
+      {
+        "antecedents_str": "ShockIndex (>0.9) + Taquicardia (HR>100)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.0213201607330244,
+        "confidence": 0.1099669966996699,
+        "lift": 1.4653889931967277,
+        "conviction": 1.0392391359633024
+      },
+      {
+        "antecedents_str": "Leucocitose (WBC>12) + Taquipneia (Resp>=22)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.0184279900693609,
+        "confidence": 0.1080594326879784,
+        "lift": 1.4399693364774913,
+        "conviction": 1.0370165493381875
+      },
+      {
+        "antecedents_str": "Taquicardia (HR>100)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.0303549947531417,
+        "confidence": 0.1066259102760046,
+        "lift": 1.420866623599515,
+        "conviction": 1.0353525359286166
+      },
+      {
+        "antecedents_str": "ShockIndex (>0.9) + Taquipneia (Resp>=22)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.019784494893911,
+        "confidence": 0.103911816104315,
+        "lift": 1.3846993748334566,
+        "conviction": 1.0322166344248256
+      },
+      {
+        "antecedents_str": "Leucocitose (WBC>12)",
+        "consequents_str": "SEPSIS_ONSET",
+        "support": 0.026771774461877,
+        "confidence": 0.1013565891472868,
+        "lift": 1.3506491454889646,
+        "conviction": 1.029281601754556
+      }
+    ]
+  },
+  "patient_level_metrics": [
+    {
+      "Model": "XGBoost",
+      "AUPRC": 0.4271,
+      "AUROC": 0.823,
+      "F1": 0.4085,
+      "Recall": 0.3477,
+      "Precision": 0.4951,
+      "Brier": 0.1327,
+      "Train_Seconds": 1.52
+    },
+    {
+      "Model": "CatBoost",
+      "AUPRC": 0.4121,
+      "AUROC": 0.8189,
+      "F1": 0.4034,
+      "Recall": 0.3727,
+      "Precision": 0.4397,
+      "Brier": 0.15,
+      "Train_Seconds": 10.31
+    },
+    {
+      "Model": "RandomForest",
+      "AUPRC": 0.3592,
+      "AUROC": 0.7938,
+      "F1": 0.3624,
+      "Recall": 0.25,
+      "Precision": 0.6587,
+      "Brier": 0.1073,
+      "Train_Seconds": 4.61
+    },
+    {
+      "Model": "LogisticRegression",
+      "AUPRC": 0.3474,
+      "AUROC": 0.7796,
+      "F1": 0.3515,
+      "Recall": 0.3659,
+      "Precision": 0.3382,
+      "Brier": 0.1802,
+      "Train_Seconds": 4.09
+    },
+    {
+      "Model": "LightGBM",
+      "AUPRC": 0.3287,
+      "AUROC": 0.8008,
+      "F1": 0.3508,
+      "Recall": 0.3727,
+      "Precision": 0.3313,
+      "Brier": 0.0666,
+      "Train_Seconds": 0.54
+    },
+    {
+      "Model": "DecisionTree (CART)",
+      "AUPRC": 0.3003,
+      "AUROC": 0.7162,
+      "F1": 0.3438,
+      "Recall": 0.3227,
+      "Precision": 0.3679,
+      "Brier": 0.1799,
+      "Train_Seconds": 0.6
+    },
+    {
+      "Model": "IsolationForest (Unsup)",
+      "AUPRC": 0.1549,
+      "AUROC": 0.6558,
+      "F1": 0.2292,
+      "Recall": 0.4159,
+      "Precision": 0.1582,
+      "Brier": 0.0995,
+      "Train_Seconds": 0.5
+    },
+    {
+      "Model": "SIRS_Score",
+      "AUPRC": 0.1038,
+      "AUROC": 0.5895,
+      "F1": 0.1929,
+      "Recall": 0.3205,
+      "Precision": 0.138,
+      "Brier": 0.2111,
+      "Train_Seconds": 0.0
+    },
+    {
+      "Model": "qSOFA_Proxy",
+      "AUPRC": 0.0836,
+      "AUROC": 0.5426,
+      "F1": 0.1329,
+      "Recall": 0.1795,
+      "Precision": 0.1055,
+      "Brier": 0.2677,
+      "Train_Seconds": 0.0
+    }
+  ],
+  "hourly_metrics": [
+    {
+      "Model": "CatBoost",
+      "Utility_Score": 0.4141,
+      "AUPRC": 0.119,
+      "AUROC": 0.839,
+      "F1": 0.1177,
+      "Recall": 0.7052,
+      "Specificity": 0.8119,
+      "Precision": 0.0642,
+      "Brier": 0.1384,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 87.05,
+      "Threshold": 0.4931,
+      "Train_Seconds": 11.09
+    },
+    {
+      "Model": "XGBoost",
+      "Utility_Score": 0.403,
+      "AUPRC": 0.1167,
+      "AUROC": 0.8359,
+      "F1": 0.1177,
+      "Recall": 0.6897,
+      "Specificity": 0.8165,
+      "Precision": 0.0644,
+      "Brier": 0.127,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 87.73,
+      "Threshold": 0.4745,
+      "Train_Seconds": 28.71
+    },
+    {
+      "Model": "Causal_GRU (PyTorch)",
+      "Utility_Score": 0.3769,
+      "AUPRC": 0.101,
+      "AUROC": 0.8131,
+      "F1": 0.1341,
+      "Recall": 0.5705,
+      "Specificity": 0.873,
+      "Precision": 0.076,
+      "Brier": 0.1283,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 73.64,
+      "Threshold": 0.4598,
+      "Train_Seconds": 26.85
+    },
+    {
+      "Model": "RandomForest",
+      "Utility_Score": 0.3716,
+      "AUPRC": 0.095,
+      "AUROC": 0.8168,
+      "F1": 0.1144,
+      "Recall": 0.6456,
+      "Specificity": 0.8236,
+      "Precision": 0.0628,
+      "Brier": 0.0888,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 84.77,
+      "Threshold": 0.35,
+      "Train_Seconds": 53.36
+    },
+    {
+      "Model": "Causal_TCN (PyTorch)",
+      "Utility_Score": 0.3559,
+      "AUPRC": 0.1105,
+      "AUROC": 0.8095,
+      "F1": 0.1045,
+      "Recall": 0.6661,
+      "Specificity": 0.7971,
+      "Precision": 0.0567,
+      "Brier": 0.117,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 85.68,
+      "Threshold": 0.3829,
+      "Train_Seconds": 46.42
+    },
+    {
+      "Model": "Tabular_MLP (PyTorch)",
+      "Utility_Score": 0.3306,
+      "AUPRC": 0.0925,
+      "AUROC": 0.7954,
+      "F1": 0.1045,
+      "Recall": 0.6146,
+      "Specificity": 0.8142,
+      "Precision": 0.0571,
+      "Brier": 0.0849,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 80.68,
+      "Threshold": 0.3505,
+      "Train_Seconds": 124.1
+    },
+    {
+      "Model": "LogisticRegression",
+      "Utility_Score": 0.3137,
+      "AUPRC": 0.0769,
+      "AUROC": 0.768,
+      "F1": 0.106,
+      "Recall": 0.5609,
+      "Specificity": 0.8348,
+      "Precision": 0.0585,
+      "Brier": 0.1847,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 78.41,
+      "Threshold": 0.5607,
+      "Train_Seconds": 34.1
+    },
+    {
+      "Model": "DecisionTree (CART)",
+      "Utility_Score": 0.2947,
+      "AUPRC": 0.0784,
+      "AUROC": 0.7671,
+      "F1": 0.1155,
+      "Recall": 0.4858,
+      "Specificity": 0.8732,
+      "Precision": 0.0655,
+      "Brier": 0.1769,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 64.32,
+      "Threshold": 0.6,
+      "Train_Seconds": 43.04
+    },
+    {
+      "Model": "LightGBM",
+      "Utility_Score": 0.2627,
+      "AUPRC": 0.0619,
+      "AUROC": 0.7566,
+      "F1": 0.1,
+      "Recall": 0.5001,
+      "Specificity": 0.8444,
+      "Precision": 0.0556,
+      "Brier": 0.018,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 66.82,
+      "Threshold": 0.0714,
+      "Train_Seconds": 35.52
+    },
+    {
+      "Model": "SIRS_Score",
+      "Utility_Score": 0.0909,
+      "AUPRC": 0.0303,
+      "AUROC": 0.6476,
+      "F1": 0.0759,
+      "Recall": 0.2139,
+      "Specificity": 0.9191,
+      "Precision": 0.0462,
+      "Brier": 0.1325,
+      "Median_Lead_Time_h": 8.0,
+      "Patient_Detection_Pct": 49.77,
+      "Threshold": 0.55,
+      "Train_Seconds": 0.0
+    },
+    {
+      "Model": "qSOFA_Proxy",
+      "Utility_Score": 0.0141,
+      "AUPRC": 0.0224,
+      "AUROC": 0.5792,
+      "F1": 0.0455,
+      "Recall": 0.0684,
+      "Specificity": 0.9645,
+      "Precision": 0.0341,
+      "Brier": 0.1222,
+      "Median_Lead_Time_h": 7.0,
+      "Patient_Detection_Pct": 25.68,
+      "Threshold": 0.55,
+      "Train_Seconds": 0.0
+    }
+  ],
+  "interhospital_metrics": [
+    {
+      "Model": "CatBoost",
+      "Utility_Score": 0.2751,
+      "AUPRC": 0.0719,
+      "AUROC": 0.7737,
+      "F1": 0.1117,
+      "Recall": 0.4635,
+      "Specificity": 0.9018,
+      "Precision": 0.0635,
+      "Brier": 0.097,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 61.21,
+      "Threshold": 0.4846,
+      "Train_Seconds": 5.49
+    },
+    {
+      "Model": "Causal_GRU (PyTorch)",
+      "Utility_Score": 0.2649,
+      "AUPRC": 0.0834,
+      "AUROC": 0.7801,
+      "F1": 0.0951,
+      "Recall": 0.5433,
+      "Specificity": 0.8581,
+      "Precision": 0.0521,
+      "Brier": 0.1339,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 69.79,
+      "Threshold": 0.4156,
+      "Train_Seconds": 17.99
+    },
+    {
+      "Model": "XGBoost",
+      "Utility_Score": 0.2611,
+      "AUPRC": 0.0656,
+      "AUROC": 0.771,
+      "F1": 0.1113,
+      "Recall": 0.4365,
+      "Specificity": 0.9081,
+      "Precision": 0.0638,
+      "Brier": 0.1778,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 62.26,
+      "Threshold": 0.5022,
+      "Train_Seconds": 11.85
+    },
+    {
+      "Model": "LightGBM",
+      "Utility_Score": 0.2365,
+      "AUPRC": 0.0518,
+      "AUROC": 0.7425,
+      "F1": 0.0876,
+      "Recall": 0.5407,
+      "Specificity": 0.8449,
+      "Precision": 0.0476,
+      "Brier": 0.0144,
+      "Median_Lead_Time_h": 12.0,
+      "Patient_Detection_Pct": 71.28,
+      "Threshold": 0.0635,
+      "Train_Seconds": 17.07
+    },
+    {
+      "Model": "LogisticRegression",
+      "Utility_Score": 0.1836,
+      "AUPRC": 0.0576,
+      "AUROC": 0.7351,
+      "F1": 0.0756,
+      "Recall": 0.5596,
+      "Specificity": 0.8099,
+      "Precision": 0.0405,
+      "Brier": 0.1636,
+      "Median_Lead_Time_h": 11.0,
+      "Patient_Detection_Pct": 76.53,
+      "Threshold": 0.5,
+      "Train_Seconds": 40.11
+    }
+  ],
+  "top_shap_features": [
+    {
+      "feature": "SIRS_Score",
+      "mean_abs_shap": 0.1348579271937084
+    },
+    {
+      "feature": "obs_count_Platelets",
+      "mean_abs_shap": 0.1198439012637722
+    },
+    {
+      "feature": "Lactate",
+      "mean_abs_shap": 0.1096195889418252
+    },
+    {
+      "feature": "raw_HospAdmTime",
+      "mean_abs_shap": 0.074729560873168
+    },
+    {
+      "feature": "BUN",
+      "mean_abs_shap": 0.0743129390572246
+    },
+    {
+      "feature": "Temp_roll6_mean",
+      "mean_abs_shap": 0.0724534013468207
+    },
+    {
+      "feature": "Temp_roll6_max",
+      "mean_abs_shap": 0.0512982583124562
+    },
+    {
+      "feature": "raw_Unit1",
+      "mean_abs_shap": 0.0502021430810729
+    },
+    {
+      "feature": "AST",
+      "mean_abs_shap": 0.0398870785276627
+    },
+    {
+      "feature": "tsl_Lactate",
+      "mean_abs_shap": 0.0388602017799511
+    },
+    {
+      "feature": "MAP_roll6_min",
+      "mean_abs_shap": 0.0371421494219077
+    },
+    {
+      "feature": "obs_count_Glucose",
+      "mean_abs_shap": 0.0287395584987872
+    },
+    {
+      "feature": "PaCO2",
+      "mean_abs_shap": 0.0231764605189392
+    },
+    {
+      "feature": "SBP_roll12_min",
+      "mean_abs_shap": 0.0206237843118529
+    },
+    {
+      "feature": "Phosphate",
+      "mean_abs_shap": 0.0174670478403384
+    },
+    {
+      "feature": "Hct",
+      "mean_abs_shap": 0.017136555800984
+    },
+    {
+      "feature": "raw_EtCO2",
+      "mean_abs_shap": 0.0118845708222545
+    },
+    {
+      "feature": "tsl_WBC",
+      "mean_abs_shap": 0.0109951190380778
+    },
+    {
+      "feature": "Fibrinogen",
+      "mean_abs_shap": 0.0107504532719095
+    },
+    {
+      "feature": "Temp_roll12_min",
+      "mean_abs_shap": 0.0100692727531075
+    },
+    {
+      "feature": "MAP_roll12_max",
+      "mean_abs_shap": 0.0093542843601059
+    },
+    {
+      "feature": "Temp",
+      "mean_abs_shap": 0.0089605455426961
+    },
+    {
+      "feature": "MAP_roll12_min",
+      "mean_abs_shap": 0.0081224257214471
+    },
+    {
+      "feature": "SOFA_Proxy_Partial",
+      "mean_abs_shap": 0.0079199856250249
+    },
+    {
+      "feature": "obs_count_pH",
+      "mean_abs_shap": 0.0078135866541864
+    }
+  ]
+}

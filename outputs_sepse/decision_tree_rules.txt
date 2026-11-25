@@ -1,0 +1,172 @@
+|--- ICULOS <= 52.50
+|   |--- SIRS_Score <= 1.50
+|   |   |--- tsl_Lactate <= -0.50
+|   |   |   |--- ICULOS <= 11.50
+|   |   |   |   |--- HospAdmTime <= -0.44
+|   |   |   |   |   |--- HospAdmTime <= -35.04
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- HospAdmTime >  -35.04
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- HospAdmTime >  -0.44
+|   |   |   |   |   |--- BUN <= 16.75
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- BUN >  16.75
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- ICULOS >  11.50
+|   |   |   |   |--- Temp <= 37.60
+|   |   |   |   |   |--- MAP_roll6_min <= 63.08
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- MAP_roll6_min >  63.08
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- Temp >  37.60
+|   |   |   |   |   |--- BUN <= 21.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- BUN >  21.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |--- tsl_Lactate >  -0.50
+|   |   |   |--- tsl_Lactate <= 6.50
+|   |   |   |   |--- HospAdmTime <= -9.93
+|   |   |   |   |   |--- tsl_Temp <= 0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- tsl_Temp >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- HospAdmTime >  -9.93
+|   |   |   |   |   |--- HR_roll12_max <= 99.75
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- HR_roll12_max >  99.75
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- tsl_Lactate >  6.50
+|   |   |   |   |--- Temp_roll6_max <= 37.93
+|   |   |   |   |   |--- Resp_roll6_std <= 0.69
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Resp_roll6_std >  0.69
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- Temp_roll6_max >  37.93
+|   |   |   |   |   |--- HospAdmTime <= -1.90
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- HospAdmTime >  -1.90
+|   |   |   |   |   |   |--- class: 1
+|   |--- SIRS_Score >  1.50
+|   |   |--- Temp_roll6_max <= 38.06
+|   |   |   |--- BUN <= 24.50
+|   |   |   |   |--- SBP_roll12_std <= 1.01
+|   |   |   |   |   |--- SBP_roll12_max <= 138.25
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- SBP_roll12_max >  138.25
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- SBP_roll12_std >  1.01
+|   |   |   |   |   |--- ICULOS <= 10.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- ICULOS >  10.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |--- BUN >  24.50
+|   |   |   |   |--- SBP_roll6_min <= 110.08
+|   |   |   |   |   |--- Lactate <= 1.60
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Lactate >  1.60
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- SBP_roll6_min >  110.08
+|   |   |   |   |   |--- ICULOS <= 12.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- ICULOS >  12.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |--- Temp_roll6_max >  38.06
+|   |   |   |--- Temp_delta6h <= -0.11
+|   |   |   |   |--- HR_roll12_max <= 109.75
+|   |   |   |   |   |--- BUN_Creatinine_Ratio <= 14.96
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- BUN_Creatinine_Ratio >  14.96
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- HR_roll12_max >  109.75
+|   |   |   |   |   |--- Platelets <= 123.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Platelets >  123.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- Temp_delta6h >  -0.11
+|   |   |   |   |--- BUN <= 14.50
+|   |   |   |   |   |--- SBP_roll12_max <= 138.25
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- SBP_roll12_max >  138.25
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- BUN >  14.50
+|   |   |   |   |   |--- BUN_Creatinine_Ratio <= 45.12
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- BUN_Creatinine_Ratio >  45.12
+|   |   |   |   |   |   |--- class: 0
+|--- ICULOS >  52.50
+|   |--- ICULOS <= 58.50
+|   |   |--- Temp_roll6_mean <= 37.55
+|   |   |   |--- obs_count_BUN <= 5.50
+|   |   |   |   |--- Resp_roll12_mean <= 21.94
+|   |   |   |   |   |--- SBP_roll6_std <= 11.64
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- SBP_roll6_std >  11.64
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- Resp_roll12_mean >  21.94
+|   |   |   |   |   |--- Age <= 79.03
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Age >  79.03
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |--- obs_count_BUN >  5.50
+|   |   |   |   |--- Temp_roll6_std <= 0.40
+|   |   |   |   |   |--- Age <= 37.69
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- Age >  37.69
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- Temp_roll6_std >  0.40
+|   |   |   |   |   |--- Temp_roll12_std <= 0.49
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- Temp_roll12_std >  0.49
+|   |   |   |   |   |   |--- class: 0
+|   |   |--- Temp_roll6_mean >  37.55
+|   |   |   |--- AST <= 223.50
+|   |   |   |   |--- Temp_roll12_max <= 38.08
+|   |   |   |   |   |--- Calcium <= 8.95
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Calcium >  8.95
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- Temp_roll12_max >  38.08
+|   |   |   |   |   |--- PTT <= 25.65
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- PTT >  25.65
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- AST >  223.50
+|   |   |   |   |--- class: 0
+|   |--- ICULOS >  58.50
+|   |   |--- Temp <= 37.35
+|   |   |   |--- FiO2 <= 0.29
+|   |   |   |   |--- WBC <= 11.15
+|   |   |   |   |   |--- Platelets <= 74.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Platelets >  74.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- WBC >  11.15
+|   |   |   |   |   |--- MAP_roll12_max <= 123.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- MAP_roll12_max >  123.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |--- FiO2 >  0.29
+|   |   |   |   |--- ModifiedShockIndex <= 1.02
+|   |   |   |   |   |--- Bilirubin_total <= 21.10
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Bilirubin_total >  21.10
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- ModifiedShockIndex >  1.02
+|   |   |   |   |   |--- obs_count_Platelets <= 1.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- obs_count_Platelets >  1.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |--- Temp >  37.35
+|   |   |   |--- PTT <= 141.50
+|   |   |   |   |--- Temp <= 38.29
+|   |   |   |   |   |--- ModifiedShockIndex <= 1.10
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- ModifiedShockIndex >  1.10
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- Temp >  38.29
+|   |   |   |   |   |--- Temp_delta6h <= 0.80
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- Temp_delta6h >  0.80
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- PTT >  141.50
+|   |   |   |   |--- class: 0
